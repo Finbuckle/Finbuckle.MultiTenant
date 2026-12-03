@@ -69,7 +69,8 @@ Run the narrowest relevant tests while iterating, then run `dotnet test` or the 
 
 ## Tests
 
-- Tests use xUnit and Moq.
+- Tests use xUnit and NSubstitute.
+- Prefer a real `DefaultHttpContext` over substituting `HttpContext` or `HttpResponse`; substitute only interfaces whose calls a test needs to stub or verify.
 - Test classes are generally named `*Should`, with behavior-oriented `[Fact]` methods such as `ResolveTenantContextIfTenantFound`.
 - Place tests in the matching project under `test/` for the package being changed.
 - When changing tenant resolution, stores, strategies, ASP.NET Core middleware, EF Core behavior, Identity integration, or options behavior, add or update focused tests for the changed behavior.

@@ -4,7 +4,7 @@
 using Finbuckle.MultiTenant.Abstractions;
 using Finbuckle.MultiTenant.Options;
 using Microsoft.Extensions.Options;
-using Moq;
+using NSubstitute;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.Test.Options;
@@ -16,53 +16,53 @@ public class MultiTenantOptionsManagerShould
     [InlineData("OptionName2")]
     public void GetOptionByName(string optionName)
     {
-        var factory = new Mock<IOptionsFactory<object>>();
-        factory.Setup(f => f.Create(optionName)).Returns(new object());
+        var factory = Substitute.For<IOptionsFactory<object>>();
+        factory.Create(optionName).Returns(new object());
         var context = BuildTenantContext("tenant-1");
         var cache = new MultiTenantOptionsCache<object,string>(context);
-        var manager = new MultiTenantOptionsManager<object>(factory.Object, cache);
+        var manager = new MultiTenantOptionsManager<object>(factory, cache);
 
         manager.Get(optionName);
         manager.Get(optionName);
 
-        factory.Verify(f => f.Create(It.Is<string>(p => p == optionName)), Times.Once);
+        factory.Received(1).Create(Arg.Is<string>(p => p == optionName));
     }
 
     [Fact]
     public void GetOptionByDefaultNameIfNameNull()
     {
-        var factory = new Mock<IOptionsFactory<object>>();
-        factory.Setup(f => f.Create(Microsoft.Extensions.Options.Options.DefaultName)).Returns(new object());
+        var factory = Substitute.For<IOptionsFactory<object>>();
+        factory.Create(Microsoft.Extensions.Options.Options.DefaultName).Returns(new object());
         var context = BuildTenantContext("tenant-1");
-        var manager = new MultiTenantOptionsManager<object>(factory.Object,
+        var manager = new MultiTenantOptionsManager<object>(factory,
             new MultiTenantOptionsCache<object,string>(context));
 
         manager.Get(null!);
 
-        factory.Verify(f => f.Create(It.Is<string>(p => p == Microsoft.Extensions.Options.Options.DefaultName)), Times.Once);
+        factory.Received(1).Create(Arg.Is<string>(p => p == Microsoft.Extensions.Options.Options.DefaultName));
     }
 
     [Fact]
     public void GetOptionByDefaultNameIfGettingValueProp()
     {
-        var factory = new Mock<IOptionsFactory<object>>();
-        factory.Setup(f => f.Create(Microsoft.Extensions.Options.Options.DefaultName)).Returns(new object());
+        var factory = Substitute.For<IOptionsFactory<object>>();
+        factory.Create(Microsoft.Extensions.Options.Options.DefaultName).Returns(new object());
         var context = BuildTenantContext("tenant-1");
-        var manager = new MultiTenantOptionsManager<object>(factory.Object,
+        var manager = new MultiTenantOptionsManager<object>(factory,
             new MultiTenantOptionsCache<object,string>(context));
 
         _ = manager.Value;
 
-        factory.Verify(f => f.Create(It.Is<string>(p => p == Microsoft.Extensions.Options.Options.DefaultName)), Times.Once);
+        factory.Received(1).Create(Arg.Is<string>(p => p == Microsoft.Extensions.Options.Options.DefaultName));
     }
 
     [Fact]
     public void ClearCacheOnReset()
     {
-        var factory = new Mock<IOptionsFactory<object>>();
-        factory.Setup(f => f.Create(Microsoft.Extensions.Options.Options.DefaultName)).Returns(() => new object());
+        var factory = Substitute.For<IOptionsFactory<object>>();
+        factory.Create(Microsoft.Extensions.Options.Options.DefaultName).Returns(_ => new object());
         var context = BuildTenantContext("tenant-1");
-        var manager = new MultiTenantOptionsManager<object>(factory.Object,
+        var manager = new MultiTenantOptionsManager<object>(factory,
             new MultiTenantOptionsCache<object,string>(context));
 
         var first = manager.Value;
@@ -70,16 +70,16 @@ public class MultiTenantOptionsManagerShould
         var second = manager.Value;
 
         Assert.NotSame(first, second);
-        factory.Verify(f => f.Create(It.Is<string>(p => p == Microsoft.Extensions.Options.Options.DefaultName)), Times.Exactly(2));
+        factory.Received(2).Create(Arg.Is<string>(p => p == Microsoft.Extensions.Options.Options.DefaultName));
     }
 
     [Fact]
     public void UseTenantIdFromTenantContextForCachePartitioning()
     {
-        var factory = new Mock<IOptionsFactory<object>>();
-        factory.Setup(f => f.Create(Microsoft.Extensions.Options.Options.DefaultName)).Returns(() => new object());
+        var factory = Substitute.For<IOptionsFactory<object>>();
+        factory.Create(Microsoft.Extensions.Options.Options.DefaultName).Returns(_ => new object());
         var context = new AmbientTenantContext<TenantInfo, string>();
-        var manager = new MultiTenantOptionsManager<object>(factory.Object,
+        var manager = new MultiTenantOptionsManager<object>(factory,
             new MultiTenantOptionsCache<object,string>(context));
 
         context.BeginScope();
@@ -95,7 +95,7 @@ public class MultiTenantOptionsManagerShould
         Assert.Same(tenant1First, tenant1Second);
         Assert.Same(tenant2First, tenant2Second);
         Assert.NotSame(tenant1First, tenant2First);
-        factory.Verify(f => f.Create(It.IsAny<string>()), Times.Exactly(2));
+        factory.Received(2).Create(Arg.Any<string>());
     }
 
     private static AmbientTenantContext<TenantInfo, string> BuildTenantContext(string tenantId)

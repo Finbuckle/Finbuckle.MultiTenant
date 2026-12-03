@@ -9,14 +9,14 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Moq;
+using NSubstitute;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.AspNetCore.Test;
 
 public class MultiTenantAuthenticationServiceShould
 {
-    private static (MultiTenantAuthenticationService<TenantInfo,string> Service, Mock<IAuthenticationService> Inner,
+    private static (MultiTenantAuthenticationService<TenantInfo,string> Service, IAuthenticationService Inner,
         DefaultHttpContext Context) CreateService(bool resolved = true, bool skipUnresolvedChallenge = false)
     {
         var services = new ServiceCollection();
@@ -30,14 +30,14 @@ public class MultiTenantAuthenticationServiceShould
         else
             serviceProvider.BeginTenantScope();
 
-        var options = new Mock<IOptionsMonitor<MultiTenantAuthenticationOptions>>();
-        options.Setup(o => o.CurrentValue).Returns(new MultiTenantAuthenticationOptions
+        var options = Substitute.For<IOptionsMonitor<MultiTenantAuthenticationOptions>>();
+        options.CurrentValue.Returns(new MultiTenantAuthenticationOptions
         {
             SkipChallengeIfTenantNotResolved = skipUnresolvedChallenge
         });
-        var inner = new Mock<IAuthenticationService>();
+        var inner = Substitute.For<IAuthenticationService>();
         var context = new DefaultHttpContext { RequestServices = serviceProvider };
-        return (new MultiTenantAuthenticationService<TenantInfo,string>(inner.Object, options.Object), inner, context);
+        return (new MultiTenantAuthenticationService<TenantInfo,string>(inner, options), inner, context);
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class MultiTenantAuthenticationServiceShould
     {
         Assert.Throws<ArgumentNullException>(() =>
             new MultiTenantAuthenticationService<TenantInfo,string>(null!,
-                Mock.Of<IOptionsMonitor<MultiTenantAuthenticationOptions>>()));
+                Substitute.For<IOptionsMonitor<MultiTenantAuthenticationOptions>>()));
     }
 
     [Fact]
@@ -53,12 +53,12 @@ public class MultiTenantAuthenticationServiceShould
     {
         var (service, inner, context) = CreateService();
         var expected = AuthenticateResult.NoResult();
-        inner.Setup(i => i.AuthenticateAsync(context, "scheme")).ReturnsAsync(expected);
+        inner.AuthenticateAsync(context, "scheme").Returns(expected);
 
         var result = await service.AuthenticateAsync(context, "scheme");
 
         Assert.Same(expected, result);
-        inner.Verify(i => i.AuthenticateAsync(context, "scheme"), Times.Once);
+        await inner.Received(1).AuthenticateAsync(context, "scheme");
     }
 
     [Theory]
@@ -75,24 +75,23 @@ public class MultiTenantAuthenticationServiceShould
         switch (operation)
         {
             case "challenge":
-                inner.Setup(i => i.ChallengeAsync(context, "scheme", It.IsAny<AuthenticationProperties>()))
-                    .Callback<HttpContext, string?, AuthenticationProperties?>((_, _, p) => captured = p);
+                inner.When(i => i.ChallengeAsync(context, "scheme", Arg.Any<AuthenticationProperties>()))
+                    .Do(call => captured = call.Arg<AuthenticationProperties?>());
                 await service.ChallengeAsync(context, "scheme", null);
                 break;
             case "forbid":
-                inner.Setup(i => i.ForbidAsync(context, "scheme", It.IsAny<AuthenticationProperties>()))
-                    .Callback<HttpContext, string?, AuthenticationProperties?>((_, _, p) => captured = p);
+                inner.When(i => i.ForbidAsync(context, "scheme", Arg.Any<AuthenticationProperties>()))
+                    .Do(call => captured = call.Arg<AuthenticationProperties?>());
                 await service.ForbidAsync(context, "scheme", null);
                 break;
             case "sign-in":
-                inner.Setup(i => i.SignInAsync(context, "scheme", principal, It.IsAny<AuthenticationProperties>()))
-                    .Callback<HttpContext, string?, ClaimsPrincipal, AuthenticationProperties?>((_, _, _, p) =>
-                        captured = p);
+                inner.When(i => i.SignInAsync(context, "scheme", principal, Arg.Any<AuthenticationProperties>()))
+                    .Do(call => captured = call.Arg<AuthenticationProperties?>());
                 await service.SignInAsync(context, "scheme", principal, null);
                 break;
             case "sign-out":
-                inner.Setup(i => i.SignOutAsync(context, "scheme", It.IsAny<AuthenticationProperties>()))
-                    .Callback<HttpContext, string?, AuthenticationProperties?>((_, _, p) => captured = p);
+                inner.When(i => i.SignOutAsync(context, "scheme", Arg.Any<AuthenticationProperties>()))
+                    .Do(call => captured = call.Arg<AuthenticationProperties?>());
                 await service.SignOutAsync(context, "scheme", null);
                 break;
         }
@@ -108,8 +107,8 @@ public class MultiTenantAuthenticationServiceShould
         var properties = new AuthenticationProperties();
         properties.Items[Constants.TenantToken] = "existing";
         AuthenticationProperties? captured = null;
-        inner.Setup(i => i.ChallengeAsync(context, null, properties))
-            .Callback<HttpContext, string?, AuthenticationProperties?>((_, _, p) => captured = p);
+        inner.When(i => i.ChallengeAsync(context, null, properties))
+            .Do(call => captured = call.Arg<AuthenticationProperties?>());
 
         await service.ChallengeAsync(context, null, properties);
 
@@ -124,7 +123,7 @@ public class MultiTenantAuthenticationServiceShould
 
         await service.SignOutAsync(context, "scheme", null);
 
-        inner.Verify(i => i.SignOutAsync(context, "scheme", null), Times.Once);
+        await inner.Received(1).SignOutAsync(context, "scheme", null);
     }
 
     [Fact]
@@ -134,7 +133,7 @@ public class MultiTenantAuthenticationServiceShould
 
         await service.ChallengeAsync(context, "scheme", null);
 
-        inner.Verify(i => i.ChallengeAsync(It.IsAny<HttpContext>(), It.IsAny<string?>(),
-            It.IsAny<AuthenticationProperties?>()), Times.Never);
+        await inner.DidNotReceive().ChallengeAsync(Arg.Any<HttpContext>(), Arg.Any<string?>(),
+            Arg.Any<AuthenticationProperties?>());
     }
 }

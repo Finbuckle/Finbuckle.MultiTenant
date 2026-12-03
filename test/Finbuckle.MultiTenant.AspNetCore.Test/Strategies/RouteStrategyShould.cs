@@ -4,7 +4,6 @@
 using Finbuckle.MultiTenant.AspNetCore.Strategies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Moq;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.AspNetCore.Test.Strategies;
@@ -20,12 +19,12 @@ public class RouteStrategyShould
         {
             [identifier] = expected
         };
-        var mockContext = new Mock<HttpContext>();
-        mockContext.Setup(c => c.Request.RouteValues).Returns(routeData);
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.RouteValues = routeData;
 
         var strategy = new RouteStrategy(identifier);
 
-        Assert.Equal(expected, await strategy.GetIdentifierAsync(mockContext.Object));
+        Assert.Equal(expected, await strategy.GetIdentifierAsync(httpContext));
     }
 
     [Fact]
@@ -41,12 +40,12 @@ public class RouteStrategyShould
     public async Task ReturnNullIfNoRouteParamMatch()
     {
         var routeData = new RouteValueDictionary();
-        var mockContext = new Mock<HttpContext>();
-        mockContext.Setup(c => c.Request.RouteValues).Returns(routeData);
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.RouteValues = routeData;
 
         var strategy = new RouteStrategy("__tenant__");
 
-        Assert.Null(await strategy.GetIdentifierAsync(mockContext.Object));
+        Assert.Null(await strategy.GetIdentifierAsync(httpContext));
     }
 
     [Theory]

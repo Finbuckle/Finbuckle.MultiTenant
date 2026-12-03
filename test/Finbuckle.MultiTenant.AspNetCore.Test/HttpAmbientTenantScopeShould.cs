@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Moq;
+using NSubstitute;
 using Xunit;
 using MsOptions = Microsoft.Extensions.Options.Options;
 
@@ -252,7 +252,7 @@ public class HttpAmbientTenantScopeShould
     public void RegisterStartupFilterAheadOfOthersOnlyOnce()
     {
         var services = new ServiceCollection();
-        services.AddSingleton(new Mock<IStartupFilter>().Object);
+        services.AddSingleton(Substitute.For<IStartupFilter>());
         services.AddMultiTenant<TenantInfo, string>()
             .AddHttpAmbientTenantScope()
             .AddHttpAmbientTenantScope()

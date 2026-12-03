@@ -5,7 +5,7 @@ using System.Net;
 using System.Text.Json;
 using Finbuckle.MultiTenant.Abstractions;
 using Finbuckle.MultiTenant.Stores;
-using Moq;
+using NSubstitute;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.Test.Stores;
@@ -41,9 +41,9 @@ public class HttpRemoteStoreClientShould
     private static HttpRemoteStoreClient<TenantInfo,string> CreateClient(TestHandler handler,
         JsonSerializerOptions? serializerOptions = null)
     {
-        var factory = new Mock<IHttpClientFactory>();
-        factory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(new HttpClient(handler));
-        return new HttpRemoteStoreClient<TenantInfo,string>(factory.Object, serializerOptions);
+        var factory = Substitute.For<IHttpClientFactory>();
+        factory.CreateClient(Arg.Any<string>()).Returns(new HttpClient(handler));
+        return new HttpRemoteStoreClient<TenantInfo,string>(factory, serializerOptions);
     }
 
     [Fact]
@@ -118,9 +118,9 @@ public class HttpRemoteStoreClientShould
         {
             Content = new StringContent($$"""{"id":"{{id}}","identifier":"initech"}""")
         });
-        var factory = new Mock<IHttpClientFactory>();
-        factory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(new HttpClient(handler));
-        var client = new HttpRemoteStoreClient<TenantInfo<Guid>, Guid>(factory.Object);
+        var factory = Substitute.For<IHttpClientFactory>();
+        factory.CreateClient(Arg.Any<string>()).Returns(new HttpClient(handler));
+        var client = new HttpRemoteStoreClient<TenantInfo<Guid>, Guid>(factory);
 
         var tenant = await client.GetByIdentifierAsync("https://example.com/{__tenant__}", "initech");
 
@@ -135,9 +135,9 @@ public class HttpRemoteStoreClientShould
         {
             Content = new StringContent("""{"id":42,"identifier":"initech"}""")
         });
-        var factory = new Mock<IHttpClientFactory>();
-        factory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(new HttpClient(handler));
-        var client = new HttpRemoteStoreClient<TenantInfo<int>, int>(factory.Object);
+        var factory = Substitute.For<IHttpClientFactory>();
+        factory.CreateClient(Arg.Any<string>()).Returns(new HttpClient(handler));
+        var client = new HttpRemoteStoreClient<TenantInfo<int>, int>(factory);
 
         var tenant = await client.GetByIdentifierAsync("https://example.com/{__tenant__}", "initech");
 

@@ -8,20 +8,18 @@ using Finbuckle.MultiTenant.AspNetCore.Strategies;
 using Finbuckle.MultiTenant.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.AspNetCore.Test.Strategies;
 
 public class BasePathStrategyShould
 {
-    private HttpContext CreateHttpContextMock(string path, string pathBase = "/")
+    private HttpContext CreateHttpContext(string path, string pathBase = "/")
     {
-        var mock = new Mock<HttpContext>();
-        mock.SetupProperty<PathString>(c => c.Request.Path, path);
-        mock.SetupProperty<PathString>(c => c.Request.PathBase, pathBase);
-        mock.SetupProperty(c => c.RequestServices);
-        return mock.Object;
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Path = path;
+        httpContext.Request.PathBase = pathBase;
+        return httpContext;
     }
 
     [Fact]
@@ -33,7 +31,7 @@ public class BasePathStrategyShould
         var serviceProvider = services.BuildServiceProvider();
         await serviceProvider.GetRequiredService<TenantManager<TenantInfo, string>>()
             .AddAsync(new TenantInfo { Id = "base123", Identifier = "base" });
-        var httpContext = CreateHttpContextMock("/base/notBase");
+        var httpContext = CreateHttpContext("/base/notBase");
         httpContext.RequestServices = serviceProvider;
 
         Assert.Equal("/", httpContext.Request.PathBase);
@@ -55,7 +53,7 @@ public class BasePathStrategyShould
         var serviceProvider = services.BuildServiceProvider();
         await serviceProvider.GetRequiredService<TenantManager<TenantInfo, string>>()
             .AddAsync(new TenantInfo { Id = "base123", Identifier = "base" });
-        var httpContext = CreateHttpContextMock("/base/notBase");
+        var httpContext = CreateHttpContext("/base/notBase");
         httpContext.RequestServices = serviceProvider;
 
         Assert.Equal("/", httpContext.Request.PathBase);
@@ -76,7 +74,7 @@ public class BasePathStrategyShould
     [InlineData("/initech/ignore/ignore", "initech")] // multiple path segments
     public async Task ReturnExpectedIdentifier(string path, string? expected)
     {
-        var httpContext = CreateHttpContextMock(path);
+        var httpContext = CreateHttpContext(path);
         var strategy = new BasePathStrategy();
 
         var identifier = await strategy.GetIdentifierAsync(httpContext);
@@ -102,7 +100,7 @@ public class BasePathStrategyShould
         var serviceProvider = services.BuildServiceProvider();
         await serviceProvider.GetRequiredService<TenantManager<TenantInfo, string>>()
             .AddAsync(new TenantInfo { Id = "tenant", Identifier = "tenant" });
-        var httpContext = CreateHttpContextMock("/tenant/path", "/base");
+        var httpContext = CreateHttpContext("/tenant/path", "/base");
         httpContext.RequestServices = serviceProvider;
 
         Assert.Equal("/base", httpContext.Request.PathBase);
