@@ -4,7 +4,8 @@
 using Finbuckle.MultiTenant.Abstractions;
 using Finbuckle.MultiTenant.Strategies;
 using Microsoft.Extensions.Logging;
-using Moq;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.Test.Strategies;
@@ -15,14 +16,14 @@ public class MultiTenantStrategyWrapperShould
     public void ThrowIfStrategyIsNull()
     {
         Assert.Throws<ArgumentNullException>(() =>
-            new MultiTenantStrategyWrapper(null!, Mock.Of<ILogger>()));
+            new MultiTenantStrategyWrapper(null!, Substitute.For<ILogger>()));
     }
 
     [Fact]
     public void ThrowIfLoggerIsNull()
     {
         Assert.Throws<ArgumentNullException>(() =>
-            new MultiTenantStrategyWrapper(Mock.Of<IMultiTenantStrategy>(), null!));
+            new MultiTenantStrategyWrapper(Substitute.For<IMultiTenantStrategy>(), null!));
     }
 
     [Theory]
@@ -30,9 +31,9 @@ public class MultiTenantStrategyWrapperShould
     [InlineData(null)]
     public async Task ReturnWrappedStrategyResult(string? identifier)
     {
-        var strategy = new Mock<IMultiTenantStrategy>();
-        strategy.Setup(s => s.GetIdentifierAsync(It.IsAny<object>())).ReturnsAsync(identifier);
-        var wrapper = new MultiTenantStrategyWrapper(strategy.Object, Mock.Of<ILogger>());
+        var strategy = Substitute.For<IMultiTenantStrategy>();
+        strategy.GetIdentifierAsync(Arg.Any<object>()).Returns(identifier);
+        var wrapper = new MultiTenantStrategyWrapper(strategy, Substitute.For<ILogger>());
 
         Assert.Equal(identifier, await wrapper.GetIdentifierAsync(new object()));
     }
@@ -41,14 +42,14 @@ public class MultiTenantStrategyWrapperShould
     public async Task WrapStrategyExceptions()
     {
         var innerException = new InvalidOperationException("failed");
-        var strategy = new Mock<IMultiTenantStrategy>();
-        strategy.Setup(s => s.GetIdentifierAsync(It.IsAny<object>())).ThrowsAsync(innerException);
-        var wrapper = new MultiTenantStrategyWrapper(strategy.Object, Mock.Of<ILogger>());
+        var strategy = Substitute.For<IMultiTenantStrategy>();
+        strategy.GetIdentifierAsync(Arg.Any<object>()).ThrowsAsync(innerException);
+        var wrapper = new MultiTenantStrategyWrapper(strategy, Substitute.For<ILogger>());
 
         var exception = await Assert.ThrowsAsync<MultiTenantException>(() =>
             wrapper.GetIdentifierAsync(new object()));
 
         Assert.Same(innerException, exception.InnerException);
-        Assert.Contains(strategy.Object.GetType().ToString(), exception.Message);
+        Assert.Contains(strategy.GetType().ToString(), exception.Message);
     }
 }

@@ -13,7 +13,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Moq;
+using NSubstitute;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.Test.Stores;
@@ -364,10 +364,10 @@ public class HttpRemoteStoreImmutableTenantShould
     [Fact]
     public async Task DeserializeThroughJsonConstructor()
     {
-        var factory = new Mock<IHttpClientFactory>();
-        factory.Setup(f => f.CreateClient(It.IsAny<string>()))
+        var factory = Substitute.For<IHttpClientFactory>();
+        factory.CreateClient(Arg.Any<string>())
             .Returns(new HttpClient(new TestHandler("""{"id":"initech-id","identifier":"initech","name":"Initech"}""")));
-        var client = new HttpRemoteStoreClient<ImmutableTenantInfo, string>(factory.Object);
+        var client = new HttpRemoteStoreClient<ImmutableTenantInfo, string>(factory);
         var store = new HttpRemoteStore<ImmutableTenantInfo, string>(client, "https://example.com/{__tenant__}");
 
         var tenant = await store.GetByIdentifierAsync("initech");
