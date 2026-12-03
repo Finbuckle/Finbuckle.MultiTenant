@@ -253,6 +253,11 @@ directly to the next middleware in the pipeline.
 For scenarios where individual, known endpoints should never trigger tenant resolution, annotate them at
 registration time.
 
+> Endpoint exclusion relies on routing having selected an endpoint before `UseMultiTenant<TId>()` runs. If the
+> middleware runs before routing, as is typical with the [Base Path Strategy](Strategies#base-path-strategy), no
+> endpoint is available yet and the exclusion has no effect. In that case
+> [bypass by request path](#bypass-when-a-custom-condition-is-met) instead.
+
 Using the `IEndpointConventionBuilder` extension `ExcludeFromMultiTenantResolution`:
 
 ```csharp
@@ -352,6 +357,10 @@ builder.Services.AddMultiTenant<TenantInfo, string>()
     .WithConfigurationStore()
     .ShortCircuitWhenTenantNotResolved(new Uri("/tenant/notfound", UriKind.Relative));
 ```
+
+A request for the redirect target itself is never short circuited, even if it does not resolve a tenant, so
+redirecting to a page outside of any tenant does not cause a redirect loop. Only absolute URIs and root-relative
+paths (those starting with `/`) are recognized as the redirect target; the query string is ignored.
 
 ### Short Circuit When a Custom Condition Is Met
 
