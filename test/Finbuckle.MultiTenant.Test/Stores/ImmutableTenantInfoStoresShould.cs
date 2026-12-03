@@ -10,7 +10,7 @@ using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Moq;
+using NSubstitute;
 using Xunit;
 using MsOptions = Microsoft.Extensions.Options.Options;
 
@@ -297,10 +297,10 @@ public class HttpRemoteStoreImmutableTenantShould
     [Fact]
     public async Task DeserializeThroughJsonConstructor()
     {
-        var factory = new Mock<IHttpClientFactory>();
-        factory.Setup(f => f.CreateClient(It.IsAny<string>()))
+        var factory = Substitute.For<IHttpClientFactory>();
+        factory.CreateClient(Arg.Any<string>())
             .Returns(new HttpClient(new TestHandler("""{"Id":"initech-id","Identifier":"initech","Name":"Initech"}""")));
-        var client = new HttpRemoteStoreClient<ImmutableTenantInfo>(factory.Object);
+        var client = new HttpRemoteStoreClient<ImmutableTenantInfo>(factory);
         var store = new HttpRemoteStore<ImmutableTenantInfo>(client, "https://example.com/{__tenant__}");
 
         var tenant = await store.GetByIdentifierAsync("initech");
