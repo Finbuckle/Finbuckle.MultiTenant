@@ -6,7 +6,6 @@ using Finbuckle.MultiTenant.AspNetCore.Extensions;
 using Finbuckle.MultiTenant.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.AspNetCore.Test.Extensions;
@@ -19,14 +18,14 @@ public class HttpContextExtensionShould
         var ti = new TenantInfo { Id = "test", Identifier = "" };
         var mtc = new MultiTenantContext<TenantInfo>(ti);
 
-        var httpContextMock = new Mock<HttpContext>();
+        var httpContext = new DefaultHttpContext();
         var itemsDict = new Dictionary<object, object?>
         {
             [typeof(IMultiTenantContext)] = mtc
         };
-        httpContextMock.Setup(c => c.Items).Returns(itemsDict);
+        httpContext.Items = itemsDict;
 
-        var returnedMtc = httpContextMock.Object.GetMultiTenantContext<TenantInfo>();
+        var returnedMtc = httpContext.GetMultiTenantContext<TenantInfo>();
 
         Assert.Same(mtc, returnedMtc);
     }
@@ -34,11 +33,11 @@ public class HttpContextExtensionShould
     [Fact]
     public void GetEmptyMultiTenantContextIfNoneSet()
     {
-        var httpContextMock = new Mock<HttpContext>();
+        var httpContext = new DefaultHttpContext();
         var itemsDict = new Dictionary<object, object?>();
-        httpContextMock.Setup(c => c.Items).Returns(itemsDict);
+        httpContext.Items = itemsDict;
 
-        var returnedMtc = httpContextMock.Object.GetMultiTenantContext<TenantInfo>();
+        var returnedMtc = httpContext.GetMultiTenantContext<TenantInfo>();
 
         Assert.False(returnedMtc.IsResolved);
         Assert.Null(returnedMtc.TenantInfo);
@@ -52,14 +51,14 @@ public class HttpContextExtensionShould
         var ti = new TenantInfo { Id = "test", Identifier = "" };
         var mtc = new MultiTenantContext<TenantInfo>(ti);
 
-        var httpContextMock = new Mock<HttpContext>();
+        var httpContext = new DefaultHttpContext();
         var itemsDict = new Dictionary<object, object?>
         {
             [typeof(IMultiTenantContext)] = mtc
         };
-        httpContextMock.Setup(c => c.Items).Returns(itemsDict);
+        httpContext.Items = itemsDict;
 
-        var returnedTi = httpContextMock.Object.GetTenantInfo<TenantInfo>();
+        var returnedTi = httpContext.GetTenantInfo<TenantInfo>();
 
         Assert.Equal(ti, returnedTi);
     }
@@ -67,11 +66,11 @@ public class HttpContextExtensionShould
     [Fact]
     public void ReturnNullTenantInfoIfNoTenantInfo()
     {
-        var httpContextMock = new Mock<HttpContext>();
+        var httpContext = new DefaultHttpContext();
         var itemsDict = new Dictionary<object, object?>();
-        httpContextMock.Setup(c => c.Items).Returns(itemsDict);
+        httpContext.Items = itemsDict;
 
-        var returnedTi = httpContextMock.Object.GetTenantInfo<TenantInfo>();
+        var returnedTi = httpContext.GetTenantInfo<TenantInfo>();
 
         Assert.Null(returnedTi);
     }
@@ -83,11 +82,11 @@ public class HttpContextExtensionShould
         services.AddMultiTenant<TenantInfo>();
         var sp = services.BuildServiceProvider();
 
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
         var itemsDict = new Dictionary<object, object?>();
-        httpContextMock.Setup(c => c.Items).Returns(itemsDict);
-        var context = httpContextMock.Object;
+        httpContext.Items = itemsDict;
+        var context = httpContext;
 
         var ti2 = new TenantInfo { Id = "tenant2", Identifier = "" };
         context.SetTenantInfo(ti2, false);
@@ -103,11 +102,11 @@ public class HttpContextExtensionShould
         services.AddMultiTenant<TenantInfo>();
         var sp = services.BuildServiceProvider();
 
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
         var itemsDict = new Dictionary<object, object?>();
-        httpContextMock.Setup(c => c.Items).Returns(itemsDict);
-        var context = httpContextMock.Object;
+        httpContext.Items = itemsDict;
+        var context = httpContext;
 
         var ti2 = new TenantInfo { Id = "tenant2", Identifier = "" };
         context.SetTenantInfo(ti2, false);
@@ -124,11 +123,11 @@ public class HttpContextExtensionShould
         services.AddMultiTenant<TenantInfo>();
         var sp = services.BuildServiceProvider();
 
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
         var itemsDict = new Dictionary<object, object?>();
-        httpContextMock.Setup(c => c.Items).Returns(itemsDict);
-        var context = httpContextMock.Object;
+        httpContext.Items = itemsDict;
+        var context = httpContext;
 
         var ti2 = new TenantInfo { Id = "tenant2", Identifier = "" };
         context.SetTenantInfo(ti2, false);
@@ -141,47 +140,44 @@ public class HttpContextExtensionShould
     [Fact]
     public void ResetScopeIfApplicable()
     {
-        var httpContextMock = new Mock<HttpContext>();
+        var httpContext = new DefaultHttpContext();
 
-        httpContextMock.SetupProperty(c => c.RequestServices);
-        httpContextMock.Setup(c => c.Response).Returns(new Mock<HttpResponse>().Object);
 
         var services = new ServiceCollection();
         services.AddScoped<object>(_ => DateTime.Now);
         services.AddMultiTenant<TenantInfo>();
         var sp = services.BuildServiceProvider();
-        httpContextMock.Object.RequestServices = sp;
+        httpContext.RequestServices = sp;
         var itemsDict = new Dictionary<object, object?>();
-        httpContextMock.Setup(c => c.Items).Returns(itemsDict);
+        httpContext.Items = itemsDict;
 
         var ti2 = new TenantInfo { Id = "tenant2", Identifier = "" };
-        httpContextMock.Object.SetTenantInfo(ti2, true);
+        httpContext.SetTenantInfo(ti2, true);
 
-        Assert.NotSame(sp, httpContextMock.Object.RequestServices);
+        Assert.NotSame(sp, httpContext.RequestServices);
         Assert.NotStrictEqual((DateTime?)sp.GetService<object>(),
-            (DateTime?)httpContextMock.Object.RequestServices.GetService<object>());
+            (DateTime?)httpContext.RequestServices.GetService<object>());
     }
 
     [Fact]
     public void NotResetScopeIfNotApplicable()
     {
-        var httpContextMock = new Mock<HttpContext>();
+        var httpContext = new DefaultHttpContext();
 
-        httpContextMock.SetupProperty(c => c.RequestServices);
 
         var services = new ServiceCollection();
         services.AddScoped<object>(_ => DateTime.Now);
         services.AddMultiTenant<TenantInfo>();
         var sp = services.BuildServiceProvider();
-        httpContextMock.Object.RequestServices = sp;
+        httpContext.RequestServices = sp;
         var itemsDict = new Dictionary<object, object?>();
-        httpContextMock.Setup(c => c.Items).Returns(itemsDict);
+        httpContext.Items = itemsDict;
 
         var ti2 = new TenantInfo { Id = "tenant2", Identifier = "" };
-        httpContextMock.Object.SetTenantInfo(ti2, false);
+        httpContext.SetTenantInfo(ti2, false);
 
-        Assert.Same(sp, httpContextMock.Object.RequestServices);
+        Assert.Same(sp, httpContext.RequestServices);
         Assert.StrictEqual((DateTime?)sp.GetService<object>(),
-            (DateTime?)httpContextMock.Object.RequestServices.GetService<object>());
+            (DateTime?)httpContext.RequestServices.GetService<object>());
     }
 }

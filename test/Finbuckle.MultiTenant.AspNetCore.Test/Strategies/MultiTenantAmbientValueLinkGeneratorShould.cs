@@ -8,7 +8,6 @@ using Finbuckle.MultiTenant.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.AspNetCore.Test.Strategies;
@@ -29,8 +28,8 @@ public class MultiTenantAmbientValueLinkGeneratorShould
         Assert.IsType<MultiTenantAmbientValueLinkGenerator>(linkGenerator);
 
         // Create a mock HttpContext
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
 
         // Create route values with the tenant in ambient values
         var explicitValues = new RouteValueDictionary
@@ -48,7 +47,7 @@ public class MultiTenantAmbientValueLinkGeneratorShould
         // The MultiTenantAmbientValueLinkGenerator should promote "tenant" from ambient to explicit
         // We can verify this by checking that GetPathByAddress uses the promoted values
         var path = linkGenerator.GetPathByAddress(
-            httpContextMock.Object,
+            httpContext,
             "TestEndpoint",
             explicitValues,
             ambientValues);

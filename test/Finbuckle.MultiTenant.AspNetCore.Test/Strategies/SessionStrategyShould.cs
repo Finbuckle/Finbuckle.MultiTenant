@@ -47,12 +47,12 @@ public class SessionStrategyShould
                 return false;
             });
 
-        var mockContext = new Mock<HttpContext>();
-        mockContext.Setup(c => c.Session).Returns(mockSession.Object);
+        var httpContext = new DefaultHttpContext();
+        httpContext.Session = mockSession.Object;
 
         var strategy = new SessionStrategy("__tenant__");
 
-        Assert.Null(await strategy.GetIdentifierAsync(mockContext.Object));
+        Assert.Null(await strategy.GetIdentifierAsync(httpContext));
     }
 
     [Theory]
@@ -79,11 +79,11 @@ public class SessionStrategyShould
                 return false;
             });
 
-        var mockContext = new Mock<HttpContext>();
-        mockContext.Setup(c => c.Session).Returns(mockSession.Object);
+        var httpContext = new DefaultHttpContext();
+        httpContext.Session = mockSession.Object;
 
         var strategy = new SessionStrategy(tenantSessionKey);
 
-        Assert.Equal(expected, await strategy.GetIdentifierAsync(mockContext.Object));
+        Assert.Equal(expected, await strategy.GetIdentifierAsync(httpContext));
     }
 }
