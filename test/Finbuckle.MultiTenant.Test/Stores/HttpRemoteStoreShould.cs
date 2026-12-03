@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Text.Json;
 using Finbuckle.MultiTenant.Abstractions;
 using Finbuckle.MultiTenant.Stores;
-using Moq;
+using NSubstitute;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.Test.Stores;
@@ -49,16 +49,16 @@ public class HttpRemoteStoreShould : MultiTenantStoreTestBase
     [InlineData("file://nothttp")]
     public void ThrowIfEndpointTemplateIsNotWellFormed(string uri)
     {
-        var clientFactory = new Mock<IHttpClientFactory>();
-        var client = new HttpRemoteStoreClient<TenantInfo>(clientFactory.Object);
+        var clientFactory = Substitute.For<IHttpClientFactory>();
+        var client = new HttpRemoteStoreClient<TenantInfo>(clientFactory);
         Assert.Throws<ArgumentException>(() => new HttpRemoteStore<TenantInfo>(client, uri));
     }
 
     [Fact]
     public void AppendTenantToTemplateIfMissing()
     {
-        var clientFactory = new Mock<IHttpClientFactory>();
-        var client = new HttpRemoteStoreClient<TenantInfo>(clientFactory.Object);
+        var clientFactory = Substitute.For<IHttpClientFactory>();
+        var client = new HttpRemoteStoreClient<TenantInfo>(clientFactory);
         var store = new HttpRemoteStore<TenantInfo>(client, "http://example.com/");
 
         var field = store.GetType().GetField("endpointTemplate", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -71,8 +71,8 @@ public class HttpRemoteStoreShould : MultiTenantStoreTestBase
     [Fact]
     public void AppendTenantWithSlashToTemplateIfMissing()
     {
-        var clientFactory = new Mock<IHttpClientFactory>();
-        var client = new HttpRemoteStoreClient<TenantInfo>(clientFactory.Object);
+        var clientFactory = Substitute.For<IHttpClientFactory>();
+        var client = new HttpRemoteStoreClient<TenantInfo>(clientFactory);
         var store = new HttpRemoteStore<TenantInfo>(client, "http://example.com");
 
         var field = store.GetType().GetField("endpointTemplate", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -87,9 +87,9 @@ public class HttpRemoteStoreShould : MultiTenantStoreTestBase
     protected override Task<IMultiTenantStore<TenantInfo>> CreateTestStore()
     {
         var client = new HttpClient(new TestHandler());
-        var clientFactory = new Mock<IHttpClientFactory>();
-        clientFactory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(client);
-        var typedClient = new HttpRemoteStoreClient<TenantInfo>(clientFactory.Object);
+        var clientFactory = Substitute.For<IHttpClientFactory>();
+        clientFactory.CreateClient(Arg.Any<string>()).Returns(client);
+        var typedClient = new HttpRemoteStoreClient<TenantInfo>(clientFactory);
         return Task.FromResult<IMultiTenantStore<TenantInfo>>(new HttpRemoteStore<TenantInfo>(typedClient, "http://example.com"));
     }
 

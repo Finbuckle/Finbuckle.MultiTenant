@@ -3,7 +3,7 @@
 
 using Finbuckle.MultiTenant.Options;
 using Microsoft.Extensions.Options;
-using Moq;
+using NSubstitute;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.Test.Options;
@@ -15,56 +15,53 @@ public class MultiTenantOptionsManagerShould
     [InlineData("OptionName2")]
     public void GetOptionByName(string optionName)
     {
-        var mock = new Mock<IOptionsMonitorCache<Object>>();
-        mock.Setup(c => c.GetOrAdd(It.IsAny<string>(), It.IsAny<Func<Object>>())).Returns(new Object());
+        var mock = Substitute.For<IOptionsMonitorCache<Object>>();
+        mock.GetOrAdd(Arg.Any<string>(), Arg.Any<Func<Object>>()).Returns(new Object());
 
-        var manager = new MultiTenantOptionsManager<Object>(null!, mock.Object);
+        var manager = new MultiTenantOptionsManager<Object>(null!, mock);
 
         manager.Get(optionName);
 
-        mock.Verify(c => c.GetOrAdd(It.Is<String>(p => p == optionName), It.IsAny<Func<Object>>()), Times.Once);
+        mock.Received(1).GetOrAdd(Arg.Is<String>(p => p == optionName), Arg.Any<Func<Object>>());
     }
 
     [Fact]
     public void GetOptionByDefaultNameIfNameNull()
     {
-        var mock = new Mock<IOptionsMonitorCache<Object>>();
-        mock.Setup(c => c.GetOrAdd(It.IsAny<string>(), It.IsAny<Func<Object>>())).Returns(new Object());
+        var mock = Substitute.For<IOptionsMonitorCache<Object>>();
+        mock.GetOrAdd(Arg.Any<string>(), Arg.Any<Func<Object>>()).Returns(new Object());
 
-        var manager = new MultiTenantOptionsManager<Object>(null!, mock.Object);
+        var manager = new MultiTenantOptionsManager<Object>(null!, mock);
 
         manager.Get(null!);
 
-        mock.Verify(
-            c => c.GetOrAdd(It.Is<String>(p => p == Microsoft.Extensions.Options.Options.DefaultName),
-                It.IsAny<Func<Object>>()), Times.Once);
+        mock.Received(1).GetOrAdd(Arg.Is<String>(p => p == Microsoft.Extensions.Options.Options.DefaultName),
+                Arg.Any<Func<Object>>());
     }
 
     [Fact]
     public void GetOptionByDefaultNameIfGettingValueProp()
     {
-        var mock = new Mock<IOptionsMonitorCache<Object>>();
-        mock.Setup(c => c.GetOrAdd(It.IsAny<string>(), It.IsAny<Func<Object>>())).Returns(new Object());
+        var mock = Substitute.For<IOptionsMonitorCache<Object>>();
+        mock.GetOrAdd(Arg.Any<string>(), Arg.Any<Func<Object>>()).Returns(new Object());
 
-        var manager = new MultiTenantOptionsManager<Object>(null!, mock.Object);
+        var manager = new MultiTenantOptionsManager<Object>(null!, mock);
 
         var dummy = manager.Value;
 
-        mock.Verify(
-            c => c.GetOrAdd(It.Is<String>(p => p == Microsoft.Extensions.Options.Options.DefaultName),
-                It.IsAny<Func<Object>>()), Times.Once);
+        mock.Received(1).GetOrAdd(Arg.Is<String>(p => p == Microsoft.Extensions.Options.Options.DefaultName),
+                Arg.Any<Func<Object>>());
     }
 
     [Fact]
     public void ClearCacheOnReset()
     {
-        var mock = new Mock<TestOptionsCache<Object>>();
-        mock.Setup(i => i.Clear());
+        var mock = Substitute.For<TestOptionsCache<Object>>();
 
-        var manager = new MultiTenantOptionsManager<Object>(null!, mock.Object);
+        var manager = new MultiTenantOptionsManager<Object>(null!, mock);
         manager.Reset();
 
-        mock.Verify(i => i.Clear(), Times.Once);
+        mock.Received(1).Clear();
     }
 
     // ReSharper disable once ClassNeverInstantiated.Global

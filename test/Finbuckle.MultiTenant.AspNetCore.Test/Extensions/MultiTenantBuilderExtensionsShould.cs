@@ -16,7 +16,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Moq;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.AspNetCore.Test.Extensions;
@@ -38,9 +37,9 @@ public class MultiTenantBuilderExtensionsShould
         sp.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext = mtc;
 
         // Trigger the ValidatePrincipal event
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
-        httpContextMock.Setup(c => c.Items).Returns(new Dictionary<object, object?>());
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
+        httpContext.Items = new Dictionary<object, object?>();
         var scheme = await sp.GetRequiredService<IAuthenticationSchemeProvider>()
             .GetSchemeAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         var options = sp.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
@@ -49,7 +48,7 @@ public class MultiTenantBuilderExtensionsShould
         var authTicket = new AuthenticationTicket(principal, CookieAuthenticationDefaults.AuthenticationScheme);
         authTicket.Properties.Items[Constants.TenantToken] = "abc";
         var cookieValidationContext =
-            new CookieValidatePrincipalContext(httpContextMock.Object, scheme!, options, authTicket);
+            new CookieValidatePrincipalContext(httpContext, scheme!, options, authTicket);
 
         await options.Events.ValidatePrincipal(cookieValidationContext);
 
@@ -81,9 +80,9 @@ public class MultiTenantBuilderExtensionsShould
         sp.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext = mtc;
 
         // Trigger the ValidatePrincipal event
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
-        httpContextMock.Setup(c => c.Items).Returns(new Dictionary<object, object?>());
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
+        httpContext.Items = new Dictionary<object, object?>();
         var scheme = await sp.GetRequiredService<IAuthenticationSchemeProvider>()
             .GetSchemeAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         var options = sp.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
@@ -92,7 +91,7 @@ public class MultiTenantBuilderExtensionsShould
         var authTicket = new AuthenticationTicket(principal, CookieAuthenticationDefaults.AuthenticationScheme);
         authTicket.Properties.Items[Constants.TenantToken] = "abc";
         var cookieValidationContext =
-            new CookieValidatePrincipalContext(httpContextMock.Object, scheme!, options, authTicket);
+            new CookieValidatePrincipalContext(httpContext, scheme!, options, authTicket);
 
         await options.Events.ValidatePrincipal(cookieValidationContext);
 
@@ -115,9 +114,9 @@ public class MultiTenantBuilderExtensionsShould
         sp.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext = mtc;
 
         // Trigger the ValidatePrincipal event
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
-        httpContextMock.Setup(c => c.Items).Returns(new Dictionary<object, object?>());
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
+        httpContext.Items = new Dictionary<object, object?>();
         var scheme = await sp.GetRequiredService<IAuthenticationSchemeProvider>()
             .GetSchemeAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         var options = sp.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
@@ -126,7 +125,7 @@ public class MultiTenantBuilderExtensionsShould
         var authTicket = new AuthenticationTicket(principal, CookieAuthenticationDefaults.AuthenticationScheme);
         authTicket.Properties.Items[Constants.TenantToken] = "abc";
         var cookieValidationContext =
-            new CookieValidatePrincipalContext(httpContextMock.Object, scheme!, options, authTicket);
+            new CookieValidatePrincipalContext(httpContext, scheme!, options, authTicket);
 
         await options.Events.ValidatePrincipal(cookieValidationContext);
 
@@ -151,13 +150,13 @@ public class MultiTenantBuilderExtensionsShould
         sp.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext = mtc;
 
         // Trigger the ValidatePrincipal event
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
         var httpContextItems = new Dictionary<object, object?>
         {
             [$"{Constants.TenantToken}__bypass_validate_principal__"] = true
         };
-        httpContextMock.Setup(c => c.Items).Returns(httpContextItems);
+        httpContext.Items = httpContextItems;
         var scheme = await sp.GetRequiredService<IAuthenticationSchemeProvider>()
             .GetSchemeAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         var options = sp.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
@@ -166,7 +165,7 @@ public class MultiTenantBuilderExtensionsShould
         var authTicket = new AuthenticationTicket(principal, CookieAuthenticationDefaults.AuthenticationScheme);
         authTicket.Properties.Items[Constants.TenantToken] = "abc2";
         var cookieValidationContext =
-            new CookieValidatePrincipalContext(httpContextMock.Object, scheme!, options, authTicket);
+            new CookieValidatePrincipalContext(httpContext, scheme!, options, authTicket);
 
         await options.Events.ValidatePrincipal(cookieValidationContext);
 
@@ -192,13 +191,13 @@ public class MultiTenantBuilderExtensionsShould
         sp.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext = mtc;
 
         // Trigger the ValidatePrincipal event
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
         var httpContextItems = new Dictionary<object, object?>
         {
             [$"{Constants.TenantToken}__bypass_validate_principal__"] = true
         };
-        httpContextMock.Setup(c => c.Items).Returns(httpContextItems);
+        httpContext.Items = httpContextItems;
         var scheme = await sp.GetRequiredService<IAuthenticationSchemeProvider>()
             .GetSchemeAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         var options = sp.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
@@ -207,7 +206,7 @@ public class MultiTenantBuilderExtensionsShould
         var authTicket = new AuthenticationTicket(principal, CookieAuthenticationDefaults.AuthenticationScheme);
         authTicket.Properties.Items[Constants.TenantToken] = "abc2";
         var cookieValidationContext =
-            new CookieValidatePrincipalContext(httpContextMock.Object, scheme!, options, authTicket);
+            new CookieValidatePrincipalContext(httpContext, scheme!, options, authTicket);
 
         await options.Events.ValidatePrincipal(cookieValidationContext);
 
@@ -231,9 +230,9 @@ public class MultiTenantBuilderExtensionsShould
         sp.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext = mtc;
 
         // Trigger the ValidatePrincipal event
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
-        httpContextMock.Setup(c => c.Items).Returns(new Dictionary<object, object?>());
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
+        httpContext.Items = new Dictionary<object, object?>();
         var scheme = await sp.GetRequiredService<IAuthenticationSchemeProvider>()
             .GetSchemeAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         var options = sp.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
@@ -242,7 +241,7 @@ public class MultiTenantBuilderExtensionsShould
         var authTicket = new AuthenticationTicket(principal, CookieAuthenticationDefaults.AuthenticationScheme);
         authTicket.Properties.Items[Constants.TenantToken] = "abc2";
         var cookieValidationContext =
-            new CookieValidatePrincipalContext(httpContextMock.Object, scheme!, options, authTicket);
+            new CookieValidatePrincipalContext(httpContext, scheme!, options, authTicket);
 
         await options.Events.ValidatePrincipal(cookieValidationContext);
 

@@ -9,7 +9,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Moq;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.AspNetCore.Test.Strategies;
@@ -43,30 +44,30 @@ public class RemoteAuthenticationCallbackStrategyShould
     }
 
     private static (RemoteAuthenticationCallbackStrategy Strategy, DefaultHttpContext Context,
-        Mock<ISecureDataFormat<AuthenticationProperties>> StateDataFormat) CreateStrategy(
+        ISecureDataFormat<AuthenticationProperties> StateDataFormat) CreateStrategy(
         string requestPath = "/signin-remote", string method = "GET", bool includeSecondScheme = false)
     {
-        var stateDataFormat = new Mock<ISecureDataFormat<AuthenticationProperties>>();
+        var stateDataFormat = Substitute.For<ISecureDataFormat<AuthenticationProperties>>();
         var options = new FakeRemoteOptions
         {
             CallbackPath = "/signin-remote",
             SignedOutCallbackPath = "/signout-remote",
-            StateDataFormat = stateDataFormat.Object
+            StateDataFormat = stateDataFormat
         };
-        var optionsMonitor = new Mock<IOptionsMonitor<FakeRemoteOptions>>();
-        optionsMonitor.Setup(o => o.Get(It.IsAny<string>())).Returns(options);
+        var optionsMonitor = Substitute.For<IOptionsMonitor<FakeRemoteOptions>>();
+        optionsMonitor.Get(Arg.Any<string>()).Returns(options);
 
         var schemes = new List<AuthenticationScheme>();
         if (includeSecondScheme)
             schemes.Add(new AuthenticationScheme("first", null, typeof(RequestHandlerWithoutOptions)));
         schemes.Add(new AuthenticationScheme("remote", null, typeof(FakeRemoteHandler)));
 
-        var schemeProvider = new Mock<IAuthenticationSchemeProvider>();
-        schemeProvider.Setup(s => s.GetRequestHandlerSchemesAsync()).ReturnsAsync(schemes);
+        var schemeProvider = Substitute.For<IAuthenticationSchemeProvider>();
+        schemeProvider.GetRequestHandlerSchemesAsync().Returns(schemes);
 
         var services = new ServiceCollection();
-        services.AddSingleton(schemeProvider.Object);
-        services.AddSingleton(optionsMonitor.Object);
+        services.AddSingleton(schemeProvider);
+        services.AddSingleton(optionsMonitor);
         var context = new DefaultHttpContext
         {
             RequestServices = services.BuildServiceProvider()
@@ -75,7 +76,7 @@ public class RemoteAuthenticationCallbackStrategyShould
         context.Request.Method = method;
 
         return (new RemoteAuthenticationCallbackStrategy(
-            Mock.Of<ILogger<RemoteAuthenticationCallbackStrategy>>()), context, stateDataFormat);
+            Substitute.For<ILogger<RemoteAuthenticationCallbackStrategy>>()), context, stateDataFormat);
     }
 
     private static AuthenticationProperties CreateProperties(string? identifier = "initech")
@@ -107,7 +108,7 @@ public class RemoteAuthenticationCallbackStrategyShould
     {
         var (strategy, context, stateDataFormat) = CreateStrategy();
         context.Request.QueryString = new QueryString("?state=protected-state");
-        stateDataFormat.Setup(f => f.Unprotect("protected-state")).Returns(CreateProperties());
+        stateDataFormat.Unprotect("protected-state").Returns(CreateProperties());
 
         Assert.Equal("initech", await strategy.GetIdentifierAsync(context));
     }
@@ -118,7 +119,7 @@ public class RemoteAuthenticationCallbackStrategyShould
         var (strategy, context, stateDataFormat) = CreateStrategy(method: "POST");
         context.Request.ContentType = "application/x-www-form-urlencoded";
         context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes("state=protected-state"));
-        stateDataFormat.Setup(f => f.Unprotect("protected-state")).Returns(CreateProperties());
+        stateDataFormat.Unprotect("protected-state").Returns(CreateProperties());
 
         Assert.Equal("initech", await strategy.GetIdentifierAsync(context));
     }
@@ -128,7 +129,7 @@ public class RemoteAuthenticationCallbackStrategyShould
     {
         var (strategy, context, stateDataFormat) = CreateStrategy("/signout-remote");
         context.Request.QueryString = new QueryString("?state=protected-state");
-        stateDataFormat.Setup(f => f.Unprotect("protected-state")).Returns(CreateProperties());
+        stateDataFormat.Unprotect("protected-state").Returns(CreateProperties());
 
         Assert.Equal("initech", await strategy.GetIdentifierAsync(context));
     }
@@ -138,7 +139,7 @@ public class RemoteAuthenticationCallbackStrategyShould
     {
         var (strategy, context, stateDataFormat) = CreateStrategy(includeSecondScheme: true);
         context.Request.QueryString = new QueryString("?state=protected-state");
-        stateDataFormat.Setup(f => f.Unprotect("protected-state")).Returns(CreateProperties());
+        stateDataFormat.Unprotect("protected-state").Returns(CreateProperties());
 
         Assert.Equal("initech", await strategy.GetIdentifierAsync(context));
     }
@@ -156,7 +157,7 @@ public class RemoteAuthenticationCallbackStrategyShould
         }
 
         Assert.Null(await strategy.GetIdentifierAsync(context));
-        stateDataFormat.Verify(f => f.Unprotect(It.IsAny<string>()), Times.Never);
+        stateDataFormat.DidNotReceive().Unprotect(Arg.Any<string>());
     }
 
     [Fact]
@@ -166,7 +167,7 @@ public class RemoteAuthenticationCallbackStrategyShould
         context.Request.QueryString = new QueryString("?state=protected-state");
 
         Assert.Null(await strategy.GetIdentifierAsync(context));
-        stateDataFormat.Verify(f => f.Unprotect(It.IsAny<string>()), Times.Never);
+        stateDataFormat.DidNotReceive().Unprotect(Arg.Any<string>());
     }
 
     [Fact]
@@ -174,7 +175,7 @@ public class RemoteAuthenticationCallbackStrategyShould
     {
         var (strategy, context, stateDataFormat) = CreateStrategy();
         context.Request.QueryString = new QueryString("?state=protected-state");
-        stateDataFormat.Setup(f => f.Unprotect("protected-state")).Returns((AuthenticationProperties?)null);
+        stateDataFormat.Unprotect("protected-state").Returns((AuthenticationProperties?)null);
 
         Assert.Null(await strategy.GetIdentifierAsync(context));
     }
@@ -184,7 +185,7 @@ public class RemoteAuthenticationCallbackStrategyShould
     {
         var (strategy, context, stateDataFormat) = CreateStrategy();
         context.Request.QueryString = new QueryString("?state=protected-state");
-        stateDataFormat.Setup(f => f.Unprotect("protected-state")).Returns(CreateProperties(null));
+        stateDataFormat.Unprotect("protected-state").Returns(CreateProperties(null));
 
         Assert.Null(await strategy.GetIdentifierAsync(context));
     }
@@ -195,7 +196,7 @@ public class RemoteAuthenticationCallbackStrategyShould
         var (strategy, context, stateDataFormat) = CreateStrategy();
         context.Request.QueryString = new QueryString("?state=invalid");
         var innerException = new InvalidOperationException("invalid state");
-        stateDataFormat.Setup(f => f.Unprotect("invalid")).Throws(innerException);
+        stateDataFormat.Unprotect("invalid").Throws(innerException);
 
         var exception = await Assert.ThrowsAsync<MultiTenantException>(() => strategy.GetIdentifierAsync(context));
 

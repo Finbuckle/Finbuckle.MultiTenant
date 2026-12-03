@@ -7,7 +7,7 @@ using Finbuckle.MultiTenant.Abstractions;
 using Finbuckle.MultiTenant.Stores;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
+using NSubstitute;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.Test.Stores;
@@ -65,49 +65,49 @@ public class DistributedCacheStoreShould : MultiTenantStoreTestBase
     [Fact]
     public async Task RefreshDualEntriesOnTryGet()
     {
-        var cache = new Mock<IDistributedCache>();
-        cache.Setup(c => c.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new TenantInfo
+        var cache = Substitute.For<IDistributedCache>();
+        cache.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new TenantInfo
             {
                 Id = "lol-id",
                 Identifier = "lol"
             })));
 
-        var store = new DistributedCacheStore<TenantInfo>(cache.Object, Constants.TenantToken, TimeSpan.FromSeconds(1));
+        var store = new DistributedCacheStore<TenantInfo>(cache, Constants.TenantToken, TimeSpan.FromSeconds(1));
 
         await store.GetAsync("lol-id");
-        cache.Verify(c => c.RefreshAsync(It.IsAny<string>(), CancellationToken.None), Times.Once);
+        await cache.Received(1).RefreshAsync(Arg.Any<string>(), CancellationToken.None);
     }
 
     [Fact]
     public async Task RefreshDualEntriesOnTryGetByIdentifier()
     {
-        var cache = new Mock<IDistributedCache>();
-        cache.Setup(c => c.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new TenantInfo
+        var cache = Substitute.For<IDistributedCache>();
+        cache.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new TenantInfo
                 { Id = "lol-id", Identifier = "lol" })));
 
-        var store = new DistributedCacheStore<TenantInfo>(cache.Object, Constants.TenantToken, TimeSpan.FromSeconds(1));
+        var store = new DistributedCacheStore<TenantInfo>(cache, Constants.TenantToken, TimeSpan.FromSeconds(1));
 
         await store.GetByIdentifierAsync("lol-id");
-        cache.Verify(c => c.RefreshAsync(It.IsAny<string>(), CancellationToken.None), Times.Once);
+        await cache.Received(1).RefreshAsync(Arg.Any<string>(), CancellationToken.None);
     }
 
     [Fact]
     public async Task SetSlidingExpirationOnAdd()
     {
-        var cache = new Mock<IDistributedCache>();
+        var cache = Substitute.For<IDistributedCache>();
         var options = new DistributedCacheEntryOptions { SlidingExpiration = TimeSpan.FromSeconds(1) };
 
-        cache.Setup(c => c.SetAsync(It.IsAny<string>(), It.IsAny<byte[]>(),
-                It.IsAny<DistributedCacheEntryOptions>(), It.IsAny<CancellationToken>()))
-            .Callback<string, byte[], DistributedCacheEntryOptions, CancellationToken>((_, _, opts, _) =>
+        cache
+            .When(c => c.SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(),
+                Arg.Any<DistributedCacheEntryOptions>(), Arg.Any<CancellationToken>()))
+            .Do(call =>
             {
-                Assert.Equal(options.SlidingExpiration, opts.SlidingExpiration);
-            })
-            .Returns(Task.CompletedTask);
+                Assert.Equal(options.SlidingExpiration, call.Arg<DistributedCacheEntryOptions>().SlidingExpiration);
+            });
 
-        var store = new DistributedCacheStore<TenantInfo>(cache.Object, Constants.TenantToken, TimeSpan.FromSeconds(1));
+        var store = new DistributedCacheStore<TenantInfo>(cache, Constants.TenantToken, TimeSpan.FromSeconds(1));
 
         await store.AddAsync(new TenantInfo { Id = "test-id", Identifier = "test" });
     }
@@ -115,18 +115,18 @@ public class DistributedCacheStoreShould : MultiTenantStoreTestBase
     [Fact]
     public async Task SetSlidingExpirationOnUpdate()
     {
-        var cache = new Mock<IDistributedCache>();
+        var cache = Substitute.For<IDistributedCache>();
         var options = new DistributedCacheEntryOptions { SlidingExpiration = TimeSpan.FromSeconds(1) };
 
-        cache.Setup(c => c.SetAsync(It.IsAny<string>(), It.IsAny<byte[]>(),
-                It.IsAny<DistributedCacheEntryOptions>(), It.IsAny<CancellationToken>()))
-            .Callback<string, byte[], DistributedCacheEntryOptions, CancellationToken>((_, _, opts, _) =>
+        cache
+            .When(c => c.SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(),
+                Arg.Any<DistributedCacheEntryOptions>(), Arg.Any<CancellationToken>()))
+            .Do(call =>
             {
-                Assert.Equal(options.SlidingExpiration, opts.SlidingExpiration);
-            })
-            .Returns(Task.CompletedTask);
+                Assert.Equal(options.SlidingExpiration, call.Arg<DistributedCacheEntryOptions>().SlidingExpiration);
+            });
 
-        var store = new DistributedCacheStore<TenantInfo>(cache.Object, Constants.TenantToken, TimeSpan.FromSeconds(1));
+        var store = new DistributedCacheStore<TenantInfo>(cache, Constants.TenantToken, TimeSpan.FromSeconds(1));
 
         await store.AddAsync(new TenantInfo { Id = "test-id", Identifier = "test" });
     }

@@ -5,12 +5,9 @@ using Finbuckle.MultiTenant.Abstractions;
 using Finbuckle.MultiTenant.AspNetCore.Options;
 using Finbuckle.MultiTenant.Extensions;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Moq;
 using Xunit;
-using IEndpointFeature = Microsoft.AspNetCore.Http.Features.IEndpointFeature;
 using MsOptions = Microsoft.Extensions.Options.Options;
 
 namespace Finbuckle.MultiTenant.AspNetCore.Test;
@@ -33,18 +30,17 @@ public class MultiTenantMiddlewareShould
         var store = sp.GetRequiredService<IMultiTenantStore<TenantInfo>>();
         await store.AddAsync(new TenantInfo { Id = "initech", Identifier = "initech" });
 
-        var context = new Mock<HttpContext>();
-        context.Setup(c => c.RequestServices).Returns(sp);
+        var context = new DefaultHttpContext();
+        context.RequestServices = sp;
 
         var itemsDict = new Dictionary<object, object?>();
-        context.Setup(c => c.Items).Returns(itemsDict);
-        context.Setup(c => c.Features).Returns(new FeatureCollection());
+        context.Items = itemsDict;
 
         var mw = CreateMiddleware(_ => Task.CompletedTask);
 
-        await mw.Invoke(context.Object);
+        await mw.Invoke(context);
 
-        var mtc = (IMultiTenantContext<TenantInfo>?)context.Object.Items[typeof(IMultiTenantContext)];
+        var mtc = (IMultiTenantContext<TenantInfo>?)context.Items[typeof(IMultiTenantContext)];
 
         Assert.NotNull(mtc?.TenantInfo);
         Assert.Equal("initech", mtc.TenantInfo.Id);
@@ -59,14 +55,11 @@ public class MultiTenantMiddlewareShould
         var store = sp.GetRequiredService<IMultiTenantStore<TenantInfo>>();
         await store.AddAsync(new TenantInfo { Id = "initech", Identifier = "initech" });
 
-        var context = new Mock<HttpContext>();
-        context.Setup(c => c.RequestServices).Returns(sp);
-        context.Setup(c => c.Features).Returns(new FeatureCollection());
-        var response = new Mock<HttpResponse>();
-        context.Setup(c => c.Response).Returns(response.Object);
+        var context = new DefaultHttpContext();
+        context.RequestServices = sp;
 
         var itemsDict = new Dictionary<object, object?>();
-        context.Setup(c => c.Items).Returns(itemsDict);
+        context.Items = itemsDict;
 
         var calledNext = false;
         var mw = CreateMiddleware(
@@ -77,14 +70,14 @@ public class MultiTenantMiddlewareShould
             },
             shortCircuitOptions: new ShortCircuitWhenOptions { Predicate = mtc => !mtc.IsResolved });
 
-        await mw.Invoke(context.Object);
+        await mw.Invoke(context);
 
-        var mtc = (IMultiTenantContext<TenantInfo>?)context.Object.Items[typeof(IMultiTenantContext)];
+        var mtc = (IMultiTenantContext<TenantInfo>?)context.Items[typeof(IMultiTenantContext)];
 
         Assert.NotNull(mtc?.TenantInfo);
         Assert.Equal("initech", mtc.TenantInfo.Id);
         Assert.True(calledNext);
-        response.Verify(r => r.Redirect("/tenant/notfound"), Times.Never);
+        Assert.False(context.Response.Headers.ContainsKey("Location"));
     }
 
     [Fact]
@@ -96,25 +89,24 @@ public class MultiTenantMiddlewareShould
         var store = sp.GetRequiredService<IMultiTenantStore<TenantInfo>>();
         await store.AddAsync(new TenantInfo { Id = "initech", Identifier = "initech" });
 
-        var context = new Mock<HttpContext>();
-        context.Setup(c => c.RequestServices).Returns(sp);
-        context.Setup(c => c.Features).Returns(new FeatureCollection());
+        var context = new DefaultHttpContext();
+        context.RequestServices = sp;
 
         var itemsDict = new Dictionary<object, object?>();
-        context.Setup(c => c.Items).Returns(itemsDict);
+        context.Items = itemsDict;
 
         IMultiTenantContext<TenantInfo>? mtc = null;
 
         var mw = CreateMiddleware(_ =>
         {
             // have to check in this Async chain...
-            var accessor = context.Object.RequestServices.GetRequiredService<IMultiTenantContextAccessor<TenantInfo>>();
+            var accessor = context.RequestServices.GetRequiredService<IMultiTenantContextAccessor<TenantInfo>>();
             mtc = accessor.MultiTenantContext;
 
             return Task.CompletedTask;
         });
 
-        await mw.Invoke(context.Object);
+        await mw.Invoke(context);
 
         Assert.NotNull(mtc);
         Assert.True(mtc.IsResolved);
@@ -130,25 +122,24 @@ public class MultiTenantMiddlewareShould
         var store = sp.GetRequiredService<IMultiTenantStore<TenantInfo>>();
         await store.AddAsync(new TenantInfo { Id = "initech", Identifier = "initech" });
 
-        var context = new Mock<HttpContext>();
-        context.Setup(c => c.RequestServices).Returns(sp);
-        context.Setup(c => c.Features).Returns(new FeatureCollection());
+        var context = new DefaultHttpContext();
+        context.RequestServices = sp;
 
         var itemsDict = new Dictionary<object, object?>();
-        context.Setup(c => c.Items).Returns(itemsDict);
+        context.Items = itemsDict;
 
         IMultiTenantContext<TenantInfo>? mtc = null;
 
         var mw = CreateMiddleware(_ =>
         {
             // have to check in this Async chain...
-            var accessor = context.Object.RequestServices.GetRequiredService<IMultiTenantContextAccessor<TenantInfo>>();
+            var accessor = context.RequestServices.GetRequiredService<IMultiTenantContextAccessor<TenantInfo>>();
             mtc = accessor.MultiTenantContext;
 
             return Task.CompletedTask;
         });
 
-        await mw.Invoke(context.Object);
+        await mw.Invoke(context);
 
         Assert.NotNull(mtc);
         Assert.False(mtc.IsResolved);
@@ -164,14 +155,11 @@ public class MultiTenantMiddlewareShould
         var store = sp.GetRequiredService<IMultiTenantStore<TenantInfo>>();
         await store.AddAsync(new TenantInfo { Id = "initech", Identifier = "initech" });
 
-        var context = new Mock<HttpContext>();
-        context.Setup(c => c.RequestServices).Returns(sp);
-        context.Setup(c => c.Features).Returns(new FeatureCollection());
-        var response = new Mock<HttpResponse>();
-        context.Setup(c => c.Response).Returns(response.Object);
+        var context = new DefaultHttpContext();
+        context.RequestServices = sp;
 
         var itemsDict = new Dictionary<object, object?>();
-        context.Setup(c => c.Items).Returns(itemsDict);
+        context.Items = itemsDict;
 
         var calledNext = false;
         var mw = CreateMiddleware(
@@ -182,15 +170,15 @@ public class MultiTenantMiddlewareShould
             },
             shortCircuitOptions: new ShortCircuitWhenOptions { Predicate = mtc => !mtc.IsResolved });
 
-        await mw.Invoke(context.Object);
+        await mw.Invoke(context);
 
-        var mtc = (IMultiTenantContext<TenantInfo>?)context.Object.Items[typeof(IMultiTenantContext)];
+        var mtc = (IMultiTenantContext<TenantInfo>?)context.Items[typeof(IMultiTenantContext)];
 
         Assert.NotNull(mtc);
         Assert.False(mtc.IsResolved);
         Assert.Null(mtc.TenantInfo);
         Assert.False(calledNext);
-        response.Verify(r => r.Redirect("/tenant/notfound"), Times.Never);
+        Assert.False(context.Response.Headers.ContainsKey("Location"));
     }
 
     [Fact]
@@ -202,14 +190,11 @@ public class MultiTenantMiddlewareShould
         var store = sp.GetRequiredService<IMultiTenantStore<TenantInfo>>();
         await store.AddAsync(new TenantInfo { Id = "initech", Identifier = "initech" });
 
-        var context = new Mock<HttpContext>();
-        context.Setup(c => c.RequestServices).Returns(sp);
-        context.Setup(c => c.Features).Returns(new FeatureCollection());
-        var response = new Mock<HttpResponse>();
-        context.Setup(c => c.Response).Returns(response.Object);
+        var context = new DefaultHttpContext();
+        context.RequestServices = sp;
 
         var itemsDict = new Dictionary<object, object?>();
-        context.Setup(c => c.Items).Returns(itemsDict);
+        context.Items = itemsDict;
 
         var calledNext = false;
         var mw = CreateMiddleware(
@@ -224,15 +209,16 @@ public class MultiTenantMiddlewareShould
                 RedirectTo = new Uri("/tenant/notfound", UriKind.Relative)
             });
 
-        await mw.Invoke(context.Object);
+        await mw.Invoke(context);
 
-        var mtc = (IMultiTenantContext<TenantInfo>?)context.Object.Items[typeof(IMultiTenantContext)];
+        var mtc = (IMultiTenantContext<TenantInfo>?)context.Items[typeof(IMultiTenantContext)];
 
         Assert.NotNull(mtc);
         Assert.False(mtc.IsResolved);
         Assert.Null(mtc.TenantInfo);
         Assert.False(calledNext);
-        response.Verify(r => r.Redirect("/tenant/notfound"), Times.Once);
+        Assert.Equal(StatusCodes.Status302Found, context.Response.StatusCode);
+        Assert.Equal("/tenant/notfound", context.Response.Headers.Location.ToString());
     }
 
     [Fact]
@@ -244,13 +230,11 @@ public class MultiTenantMiddlewareShould
         var store = sp.GetRequiredService<IMultiTenantStore<TenantInfo>>();
         await store.AddAsync(new TenantInfo { Id = "initech", Identifier = "initech" });
 
-        var context = new Mock<HttpContext>();
-        context.Setup(c => c.RequestServices).Returns(sp);
-        // Empty feature collection means GetEndpoint() returns null (no route matched).
-        context.Setup(c => c.Features).Returns(new FeatureCollection());
+        var context = new DefaultHttpContext();
+        context.RequestServices = sp;
 
         var itemsDict = new Dictionary<object, object?>();
-        context.Setup(c => c.Items).Returns(itemsDict);
+        context.Items = itemsDict;
 
         var calledNext = false;
         var mw = CreateMiddleware(
@@ -261,7 +245,7 @@ public class MultiTenantMiddlewareShould
             },
             bypassOptions: new BypassWhenOptions { Predicate = ctx => ctx.GetEndpoint() is null });
 
-        await mw.Invoke(context.Object);
+        await mw.Invoke(context);
 
         // next should have been called, but resolution should have been bypassed
         Assert.True(calledNext);
@@ -277,19 +261,13 @@ public class MultiTenantMiddlewareShould
         var store = sp.GetRequiredService<IMultiTenantStore<TenantInfo>>();
         await store.AddAsync(new TenantInfo { Id = "initech", Identifier = "initech" });
 
-        // Set up an endpoint on the feature collection so GetEndpoint() returns non-null.
-        var features = new FeatureCollection();
-        var endpointFeature = new Mock<IEndpointFeature>();
-        endpointFeature.Setup(e => e.Endpoint)
-            .Returns(new Endpoint(null, EndpointMetadataCollection.Empty, "test"));
-        features.Set(endpointFeature.Object);
-
-        var context = new Mock<HttpContext>();
-        context.Setup(c => c.RequestServices).Returns(sp);
-        context.Setup(c => c.Features).Returns(features);
+        var context = new DefaultHttpContext();
+        context.RequestServices = sp;
+        // Set an endpoint so GetEndpoint() returns non-null.
+        context.SetEndpoint(new Endpoint(null, EndpointMetadataCollection.Empty, "test"));
 
         var itemsDict = new Dictionary<object, object?>();
-        context.Setup(c => c.Items).Returns(itemsDict);
+        context.Items = itemsDict;
 
         var calledNext = false;
         var mw = CreateMiddleware(
@@ -300,7 +278,7 @@ public class MultiTenantMiddlewareShould
             },
             bypassOptions: new BypassWhenOptions { Predicate = ctx => ctx.GetEndpoint() is null });
 
-        await mw.Invoke(context.Object);
+        await mw.Invoke(context);
 
         // Endpoint exists, so resolution should proceed normally.
         Assert.True(calledNext);
@@ -318,12 +296,11 @@ public class MultiTenantMiddlewareShould
         var store = sp.GetRequiredService<IMultiTenantStore<TenantInfo>>();
         await store.AddAsync(new TenantInfo { Id = "initech", Identifier = "initech" });
 
-        var context = new Mock<HttpContext>();
-        context.Setup(c => c.RequestServices).Returns(sp);
-        context.Setup(c => c.Features).Returns(new FeatureCollection());
+        var context = new DefaultHttpContext();
+        context.RequestServices = sp;
 
         var itemsDict = new Dictionary<object, object?>();
-        context.Setup(c => c.Items).Returns(itemsDict);
+        context.Items = itemsDict;
 
         var calledNext = false;
         var mw = CreateMiddleware(
@@ -334,7 +311,7 @@ public class MultiTenantMiddlewareShould
             });
         // No bypassOptions = null predicate = no bypass applied
 
-        await mw.Invoke(context.Object);
+        await mw.Invoke(context);
 
         // No predicate set, so resolution should proceed as normal even with no endpoint.
         Assert.True(calledNext);

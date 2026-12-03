@@ -5,7 +5,7 @@ using Finbuckle.MultiTenant.Abstractions;
 using Finbuckle.MultiTenant.Stores;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Moq;
+using NSubstitute;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.Test.Stores;
@@ -124,14 +124,14 @@ public class InMemoryStoreShould : MultiTenantStoreTestBase
 
     protected override async Task<IMultiTenantStore<TenantInfo>> CreateTestStore()
     {
-        var optionsMock = new Mock<IOptions<InMemoryStoreOptions<TenantInfo>>>();
+        var optionsMock = Substitute.For<IOptions<InMemoryStoreOptions<TenantInfo>>>();
         var options = new InMemoryStoreOptions<TenantInfo>
         {
             IsCaseSensitive = false,
             Tenants = new List<TenantInfo>()
         };
-        optionsMock.Setup(o => o.Value).Returns(options);
-        var store = new InMemoryStore<TenantInfo>(optionsMock.Object);
+        optionsMock.Value.Returns(options);
+        var store = new InMemoryStore<TenantInfo>(optionsMock);
 
         return await PopulateTestStore(store);
     }
