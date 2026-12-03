@@ -15,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Moq;
+using NSubstitute;
 using Xunit;
 using RemoteAuthenticationCallbackStrategyShould =
     Finbuckle.MultiTenant.AspNetCore.Test.Strategies.RemoteAuthenticationCallbackStrategyShould;
@@ -79,21 +79,21 @@ public class AuthenticationPipelineShould
     [Fact]
     public async Task ResolveTenantFromRemoteCallbackState()
     {
-        var stateDataFormat = new Mock<ISecureDataFormat<AuthenticationProperties>>();
+        var stateDataFormat = Substitute.For<ISecureDataFormat<AuthenticationProperties>>();
         var properties = new AuthenticationProperties();
         properties.Items[Constants.TenantToken] = "initech";
-        stateDataFormat.Setup(f => f.Unprotect("protected-state")).Returns(properties);
+        stateDataFormat.Unprotect("protected-state").Returns(properties);
 
         var options = new RemoteAuthenticationCallbackStrategyShould.FakeRemoteOptions
         {
             CallbackPath = "/signin-remote",
             SignedOutCallbackPath = "/signout-remote",
-            StateDataFormat = stateDataFormat.Object
+            StateDataFormat = stateDataFormat
         };
-        var optionsMonitor = new Mock<IOptionsMonitor<RemoteAuthenticationCallbackStrategyShould.FakeRemoteOptions>>();
-        optionsMonitor.Setup(o => o.Get("remote")).Returns(options);
-        var schemeProvider = new Mock<IAuthenticationSchemeProvider>();
-        schemeProvider.Setup(s => s.GetRequestHandlerSchemesAsync()).ReturnsAsync([
+        var optionsMonitor = Substitute.For<IOptionsMonitor<RemoteAuthenticationCallbackStrategyShould.FakeRemoteOptions>>();
+        optionsMonitor.Get("remote").Returns(options);
+        var schemeProvider = Substitute.For<IAuthenticationSchemeProvider>();
+        schemeProvider.GetRequestHandlerSchemesAsync().Returns([
             new AuthenticationScheme("remote", null,
                 typeof(RemoteAuthenticationCallbackStrategyShould.FakeRemoteHandler))
         ]);
@@ -104,9 +104,9 @@ public class AuthenticationPipelineShould
                 .ConfigureServices(services =>
                 {
                     services.AddLogging();
-                    services.AddSingleton<IAuthenticationSchemeProvider>(schemeProvider.Object);
+                    services.AddSingleton<IAuthenticationSchemeProvider>(schemeProvider);
                     services.AddSingleton<IOptionsMonitor<RemoteAuthenticationCallbackStrategyShould.FakeRemoteOptions>>(
-                        optionsMonitor.Object);
+                        optionsMonitor);
                     services.AddMultiTenant<TenantInfo, string>()
                         .WithRemoteAuthenticationCallbackStrategy()
                         .WithInMemoryStore();

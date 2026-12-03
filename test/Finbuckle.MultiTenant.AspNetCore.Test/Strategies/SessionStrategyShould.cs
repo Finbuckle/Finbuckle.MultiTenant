@@ -4,7 +4,7 @@
 using System.Text;
 using Finbuckle.MultiTenant.AspNetCore.Strategies;
 using Microsoft.AspNetCore.Http;
-using Moq;
+using NSubstitute;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.AspNetCore.Test.Strategies;
@@ -32,23 +32,21 @@ public class SessionStrategyShould
     public async Task ReturnNullIfNoSessionValue()
     {
         var sessionData = new Dictionary<string, string>();
-        var mockSession = new Mock<ISession>();
-        mockSession
-            .Setup(s => s.TryGetValue(It.IsAny<string>(), out It.Ref<byte[]>.IsAny!))
-            .Returns((string key, out byte[] value) =>
+        var session = Substitute.For<ISession>();
+        session.TryGetValue(Arg.Any<string>(), out _)
+            .Returns(call =>
             {
-                if (sessionData.TryGetValue(key, out var str))
+                if (sessionData.TryGetValue(call.ArgAt<string>(0), out var str))
                 {
-                    value = Encoding.UTF8.GetBytes(str);
+                    call[1] = Encoding.UTF8.GetBytes(str);
                     return true;
                 }
 
-                value = null!;
                 return false;
             });
 
         var httpContext = new DefaultHttpContext();
-        httpContext.Session = mockSession.Object;
+        httpContext.Session = session;
 
         var strategy = new SessionStrategy("__tenant__");
 
@@ -64,23 +62,21 @@ public class SessionStrategyShould
         if (expected != null)
             sessionData[sessionKey] = expected;
 
-        var mockSession = new Mock<ISession>();
-        mockSession
-            .Setup(s => s.TryGetValue(It.IsAny<string>(), out It.Ref<byte[]>.IsAny!))
-            .Returns((string key, out byte[] value) =>
+        var session = Substitute.For<ISession>();
+        session.TryGetValue(Arg.Any<string>(), out _)
+            .Returns(call =>
             {
-                if (sessionData.TryGetValue(key, out var str))
+                if (sessionData.TryGetValue(call.ArgAt<string>(0), out var str))
                 {
-                    value = Encoding.UTF8.GetBytes(str);
+                    call[1] = Encoding.UTF8.GetBytes(str);
                     return true;
                 }
 
-                value = null!;
                 return false;
             });
 
         var httpContext = new DefaultHttpContext();
-        httpContext.Session = mockSession.Object;
+        httpContext.Session = session;
 
         var strategy = new SessionStrategy(tenantSessionKey);
 

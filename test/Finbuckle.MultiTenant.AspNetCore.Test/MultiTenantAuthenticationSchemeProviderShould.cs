@@ -8,7 +8,7 @@ using Finbuckle.MultiTenant.Extensions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
+using NSubstitute;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.AspNetCore.Test;
@@ -118,12 +118,12 @@ public class MultiTenantAuthenticationSchemeProviderShould
         new(name, name, typeof(CookieAuthenticationHandler));
 
     private static MultiTenantAuthenticationSchemeProvider CreateProvider(
-        AuthenticationOptions options, out Mock<IAuthenticationSchemeProvider> inner)
+        AuthenticationOptions options, out IAuthenticationSchemeProvider inner)
     {
-        inner = new Mock<IAuthenticationSchemeProvider>();
-        inner.Setup(i => i.GetSchemeAsync(It.IsAny<string>()))
-            .Returns((string name) => Task.FromResult<AuthenticationScheme?>(CreateScheme(name)));
-        return new MultiTenantAuthenticationSchemeProvider(inner.Object, Microsoft.Extensions.Options.Options.Create(options));
+        inner = Substitute.For<IAuthenticationSchemeProvider>();
+        inner.GetSchemeAsync(Arg.Any<string>())
+            .Returns(call => Task.FromResult<AuthenticationScheme?>(CreateScheme(call.Arg<string>())));
+        return new MultiTenantAuthenticationSchemeProvider(inner, Microsoft.Extensions.Options.Options.Create(options));
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class MultiTenantAuthenticationSchemeProviderShould
         var scheme = await provider.GetDefaultAuthenticateSchemeAsync();
 
         Assert.Equal("default", scheme?.Name);
-        inner.Verify(i => i.GetSchemeAsync("default"), Times.Once);
+        await inner.Received(1).GetSchemeAsync("default");
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class MultiTenantAuthenticationSchemeProviderShould
         var scheme = await provider.GetDefaultAuthenticateSchemeAsync();
 
         Assert.Equal("authenticate", scheme?.Name);
-        inner.Verify(i => i.GetSchemeAsync("default"), Times.Never);
+        await inner.DidNotReceive().GetSchemeAsync("default");
     }
 
     [Fact]
@@ -236,10 +236,10 @@ public class MultiTenantAuthenticationSchemeProviderShould
     public async Task DelegateGetRequestHandlerSchemesAsyncToInner()
     {
         var handlerSchemes = new[] { CreateScheme("handler1") };
-        var inner = new Mock<IAuthenticationSchemeProvider>();
-        inner.Setup(i => i.GetRequestHandlerSchemesAsync())
-            .ReturnsAsync(handlerSchemes.AsEnumerable());
-        var provider = new MultiTenantAuthenticationSchemeProvider(inner.Object, Microsoft.Extensions.Options.Options.Create(new AuthenticationOptions()));
+        var inner = Substitute.For<IAuthenticationSchemeProvider>();
+        inner.GetRequestHandlerSchemesAsync()
+            .Returns(handlerSchemes.AsEnumerable());
+        var provider = new MultiTenantAuthenticationSchemeProvider(inner, Microsoft.Extensions.Options.Options.Create(new AuthenticationOptions()));
 
         var result = await provider.GetRequestHandlerSchemesAsync();
 
@@ -250,9 +250,9 @@ public class MultiTenantAuthenticationSchemeProviderShould
     public async Task DelegateGetAllSchemesAsyncToInner()
     {
         var allSchemes = new[] { CreateScheme("a"), CreateScheme("b") };
-        var inner = new Mock<IAuthenticationSchemeProvider>();
-        inner.Setup(i => i.GetAllSchemesAsync()).ReturnsAsync(allSchemes.AsEnumerable());
-        var provider = new MultiTenantAuthenticationSchemeProvider(inner.Object, Microsoft.Extensions.Options.Options.Create(new AuthenticationOptions()));
+        var inner = Substitute.For<IAuthenticationSchemeProvider>();
+        inner.GetAllSchemesAsync().Returns(allSchemes.AsEnumerable());
+        var provider = new MultiTenantAuthenticationSchemeProvider(inner, Microsoft.Extensions.Options.Options.Create(new AuthenticationOptions()));
 
         var result = await provider.GetAllSchemesAsync();
 

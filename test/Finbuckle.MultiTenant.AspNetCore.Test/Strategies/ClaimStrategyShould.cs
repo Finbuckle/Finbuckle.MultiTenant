@@ -7,14 +7,14 @@ using Finbuckle.MultiTenant.AspNetCore.Strategies;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
+using NSubstitute;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.AspNetCore.Test.Strategies;
 
 public class ClaimStrategyShould
 {
-    private static HttpContext CreateAuthenticatedHttpContextMock(params Claim[] claims)
+    private static HttpContext CreateAuthenticatedHttpContext(params Claim[] claims)
     {
         var identity = new ClaimsIdentity(claims, "TestAuthType");
         var httpContext = new DefaultHttpContext();
@@ -37,7 +37,7 @@ public class ClaimStrategyShould
     [Fact]
     public async Task ReturnClaimValueIfUserAuthenticatedAndClaimPresent()
     {
-        var httpContext = CreateAuthenticatedHttpContextMock(new Claim("tenant", "initech"));
+        var httpContext = CreateAuthenticatedHttpContext(new Claim("tenant", "initech"));
         var strategy = new ClaimStrategy("tenant");
 
         var identifier = await strategy.GetIdentifierAsync(httpContext);
@@ -48,7 +48,7 @@ public class ClaimStrategyShould
     [Fact]
     public async Task ReturnNullIfUserAuthenticatedButClaimMissing()
     {
-        var httpContext = CreateAuthenticatedHttpContextMock(new Claim("other", "value"));
+        var httpContext = CreateAuthenticatedHttpContext(new Claim("other", "value"));
         var strategy = new ClaimStrategy("tenant");
 
         var identifier = await strategy.GetIdentifierAsync(httpContext);
@@ -68,12 +68,12 @@ public class ClaimStrategyShould
     [Fact]
     public async Task ReturnNullIfUnauthenticatedAndNoDefaultAuthenticationScheme()
     {
-        var schemeProvider = new Mock<IAuthenticationSchemeProvider>();
-        schemeProvider.Setup(s => s.GetDefaultAuthenticateSchemeAsync())
-            .ReturnsAsync((AuthenticationScheme?)null);
+        var schemeProvider = Substitute.For<IAuthenticationSchemeProvider>();
+        schemeProvider.GetDefaultAuthenticateSchemeAsync()
+            .Returns((AuthenticationScheme?)null);
 
         var services = new ServiceCollection();
-        services.AddSingleton(schemeProvider.Object);
+        services.AddSingleton(schemeProvider);
         var sp = services.BuildServiceProvider();
 
         var httpContext = new DefaultHttpContext();
@@ -85,18 +85,18 @@ public class ClaimStrategyShould
         var identifier = await strategy.GetIdentifierAsync(httpContext);
 
         Assert.Null(identifier);
-        schemeProvider.Verify(s => s.GetDefaultAuthenticateSchemeAsync(), Times.Once);
+        await schemeProvider.Received(1).GetDefaultAuthenticateSchemeAsync();
     }
 
     [Fact]
     public async Task ReturnNullIfUnauthenticatedAndSpecifiedAuthenticationSchemeNotFound()
     {
-        var schemeProvider = new Mock<IAuthenticationSchemeProvider>();
-        schemeProvider.Setup(s => s.GetAllSchemesAsync())
-            .ReturnsAsync(Enumerable.Empty<AuthenticationScheme>());
+        var schemeProvider = Substitute.For<IAuthenticationSchemeProvider>();
+        schemeProvider.GetAllSchemesAsync()
+            .Returns(Enumerable.Empty<AuthenticationScheme>());
 
         var services = new ServiceCollection();
-        services.AddSingleton(schemeProvider.Object);
+        services.AddSingleton(schemeProvider);
         var sp = services.BuildServiceProvider();
 
         var httpContext = new DefaultHttpContext();
@@ -108,19 +108,19 @@ public class ClaimStrategyShould
         var identifier = await strategy.GetIdentifierAsync(httpContext);
 
         Assert.Null(identifier);
-        schemeProvider.Verify(s => s.GetDefaultAuthenticateSchemeAsync(), Times.Never);
+        await schemeProvider.DidNotReceive().GetDefaultAuthenticateSchemeAsync();
     }
 
     [Fact]
     public async Task ReturnClaimValueFromAuthenticatedHandlerWhenUnauthenticated()
     {
-        var schemeProvider = new Mock<IAuthenticationSchemeProvider>();
+        var schemeProvider = Substitute.For<IAuthenticationSchemeProvider>();
         var scheme = new AuthenticationScheme("customScheme", "customScheme", typeof(FakeAuthHandler));
-        schemeProvider.Setup(s => s.GetAllSchemesAsync())
-            .ReturnsAsync(new[] { scheme }.AsEnumerable());
+        schemeProvider.GetAllSchemesAsync()
+            .Returns(new[] { scheme }.AsEnumerable());
 
         var services = new ServiceCollection();
-        services.AddSingleton(schemeProvider.Object);
+        services.AddSingleton(schemeProvider);
         services.AddSingleton(new FakeClaimsProvider { Claims = [new Claim("tenant", "initech")] });
         var sp = services.BuildServiceProvider();
 
@@ -142,12 +142,12 @@ public class ClaimStrategyShould
     [Fact]
     public async Task ReturnNullFromAuthenticatedHandlerWhenNoMatchingClaim()
     {
-        var schemeProvider = new Mock<IAuthenticationSchemeProvider>();
+        var schemeProvider = Substitute.For<IAuthenticationSchemeProvider>();
         var scheme = new AuthenticationScheme("customScheme", "customScheme", typeof(FakeAuthHandler));
-        schemeProvider.Setup(s => s.GetDefaultAuthenticateSchemeAsync()).ReturnsAsync(scheme);
+        schemeProvider.GetDefaultAuthenticateSchemeAsync().Returns(scheme);
 
         var services = new ServiceCollection();
-        services.AddSingleton(schemeProvider.Object);
+        services.AddSingleton(schemeProvider);
         services.AddSingleton(new FakeClaimsProvider { Claims = [new Claim("other", "value")] });
         var sp = services.BuildServiceProvider();
 
