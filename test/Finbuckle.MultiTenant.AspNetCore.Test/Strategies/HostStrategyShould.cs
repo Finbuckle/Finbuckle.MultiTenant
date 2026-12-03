@@ -4,19 +4,18 @@
 using Finbuckle.MultiTenant.Abstractions;
 using Finbuckle.MultiTenant.AspNetCore.Strategies;
 using Microsoft.AspNetCore.Http;
-using Moq;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.AspNetCore.Test.Strategies;
 
 public class HostStrategyShould
 {
-    private HttpContext CreateHttpContextMock(string host)
+    private HttpContext CreateHttpContext(string host)
     {
-        var mock = new Mock<HttpContext>();
-        mock.Setup(c => c.Request.Host).Returns(new HostString(host));
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Host = new HostString(host);
 
-        return mock.Object;
+        return httpContext;
     }
 
     [Theory]
@@ -40,7 +39,7 @@ public class HostStrategyShould
     [InlineData("example.com", "__tenant__", "example.com")] // match entire domain (2.1)
     public async Task ReturnExpectedIdentifier(string host, string template, string? expected)
     {
-        var httpContext = CreateHttpContextMock(host);
+        var httpContext = CreateHttpContext(host);
         var strategy = new HostStrategy(template);
 
         var identifier = await strategy.GetIdentifierAsync(httpContext);

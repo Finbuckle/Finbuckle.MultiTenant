@@ -17,10 +17,10 @@ public class ClaimStrategyShould
     private static HttpContext CreateAuthenticatedHttpContextMock(params Claim[] claims)
     {
         var identity = new ClaimsIdentity(claims, "TestAuthType");
-        var mock = new Mock<HttpContext>();
-        mock.Setup(c => c.User).Returns(new ClaimsPrincipal(identity));
+        var httpContext = new DefaultHttpContext();
+        httpContext.User = new ClaimsPrincipal(identity);
 
-        return mock.Object;
+        return httpContext;
     }
 
     [Theory]
@@ -76,13 +76,13 @@ public class ClaimStrategyShould
         services.AddSingleton(schemeProvider.Object);
         var sp = services.BuildServiceProvider();
 
-        var mock = new Mock<HttpContext>();
-        mock.Setup(c => c.User).Returns(new ClaimsPrincipal(new ClaimsIdentity()));
-        mock.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
+        httpContext.RequestServices = sp;
 
         var strategy = new ClaimStrategy("tenant");
 
-        var identifier = await strategy.GetIdentifierAsync(mock.Object);
+        var identifier = await strategy.GetIdentifierAsync(httpContext);
 
         Assert.Null(identifier);
         schemeProvider.Verify(s => s.GetDefaultAuthenticateSchemeAsync(), Times.Once);
@@ -99,13 +99,13 @@ public class ClaimStrategyShould
         services.AddSingleton(schemeProvider.Object);
         var sp = services.BuildServiceProvider();
 
-        var mock = new Mock<HttpContext>();
-        mock.Setup(c => c.User).Returns(new ClaimsPrincipal(new ClaimsIdentity()));
-        mock.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
+        httpContext.RequestServices = sp;
 
         var strategy = new ClaimStrategy("tenant", "customScheme");
 
-        var identifier = await strategy.GetIdentifierAsync(mock.Object);
+        var identifier = await strategy.GetIdentifierAsync(httpContext);
 
         Assert.Null(identifier);
         schemeProvider.Verify(s => s.GetDefaultAuthenticateSchemeAsync(), Times.Never);
@@ -125,14 +125,14 @@ public class ClaimStrategyShould
         var sp = services.BuildServiceProvider();
 
         var itemsDict = new Dictionary<object, object?>();
-        var mock = new Mock<HttpContext>();
-        mock.Setup(c => c.User).Returns(new ClaimsPrincipal(new ClaimsIdentity()));
-        mock.Setup(c => c.RequestServices).Returns(sp);
-        mock.Setup(c => c.Items).Returns(itemsDict);
+        var httpContext = new DefaultHttpContext();
+        httpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
+        httpContext.RequestServices = sp;
+        httpContext.Items = itemsDict;
 
         var strategy = new ClaimStrategy("tenant", "customScheme");
 
-        var identifier = await strategy.GetIdentifierAsync(mock.Object);
+        var identifier = await strategy.GetIdentifierAsync(httpContext);
 
         Assert.Equal("initech", identifier);
         // The bypass-validate-principal marker should be cleaned up after use.
@@ -152,15 +152,15 @@ public class ClaimStrategyShould
         var sp = services.BuildServiceProvider();
 
         var itemsDict = new Dictionary<object, object?>();
-        var mock = new Mock<HttpContext>();
-        mock.Setup(c => c.User).Returns(new ClaimsPrincipal(new ClaimsIdentity()));
-        mock.Setup(c => c.RequestServices).Returns(sp);
-        mock.Setup(c => c.Items).Returns(itemsDict);
+        var httpContext = new DefaultHttpContext();
+        httpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
+        httpContext.RequestServices = sp;
+        httpContext.Items = itemsDict;
 
         // No explicit scheme name, so the default authenticate scheme is used.
         var strategy = new ClaimStrategy("tenant");
 
-        var identifier = await strategy.GetIdentifierAsync(mock.Object);
+        var identifier = await strategy.GetIdentifierAsync(httpContext);
 
         Assert.Null(identifier);
     }

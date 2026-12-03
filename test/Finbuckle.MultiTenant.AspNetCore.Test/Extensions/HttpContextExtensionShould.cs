@@ -6,7 +6,6 @@ using Finbuckle.MultiTenant.AspNetCore.Extensions;
 using Finbuckle.MultiTenant.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.AspNetCore.Test.Extensions;
@@ -23,10 +22,10 @@ public class HttpContextExtensionShould
         var sp = services.BuildServiceProvider();
         sp.BeginTenantScope(ti);
 
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
 
-        var returnedMtc = httpContextMock.Object.GetTenantContext<TenantInfo, string>();
+        var returnedMtc = httpContext.GetTenantContext<TenantInfo, string>();
 
         Assert.Same(sp.GetRequiredService<ITenantContext<TenantInfo, string>>(), returnedMtc);
     }
@@ -41,10 +40,10 @@ public class HttpContextExtensionShould
         var sp = services.BuildServiceProvider();
         sp.BeginTenantScope(ti);
 
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
 
-        var returnedMtc = httpContextMock.Object.TenantContext<string>();
+        var returnedMtc = httpContext.TenantContext<string>();
 
         Assert.Same(sp.GetRequiredService<ITenantContext<TenantInfo, string>>(), returnedMtc);
     }
@@ -57,10 +56,10 @@ public class HttpContextExtensionShould
         var sp = services.BuildServiceProvider();
         sp.BeginTenantScope();
 
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
 
-        var returnedMtc = httpContextMock.Object.GetTenantContext<TenantInfo, string>();
+        var returnedMtc = httpContext.GetTenantContext<TenantInfo, string>();
 
         Assert.False(returnedMtc.IsResolved);
         Assert.Null(returnedMtc.TenantInfo);
@@ -76,10 +75,10 @@ public class HttpContextExtensionShould
         var sp = services.BuildServiceProvider();
         sp.BeginTenantScope(ti);
 
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
 
-        var returnedTi = httpContextMock.Object.GetTenantInfo<TenantInfo, string>();
+        var returnedTi = httpContext.GetTenantInfo<TenantInfo, string>();
 
         Assert.Equal(ti, returnedTi);
     }
@@ -92,10 +91,10 @@ public class HttpContextExtensionShould
         var sp = services.BuildServiceProvider();
         sp.BeginTenantScope();
 
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
 
-        var returnedTi = httpContextMock.Object.GetTenantInfo<TenantInfo, string>();
+        var returnedTi = httpContext.GetTenantInfo<TenantInfo, string>();
 
         Assert.Null(returnedTi);
     }
@@ -109,11 +108,11 @@ public class HttpContextExtensionShould
         services.AddMultiTenant<TenantInfo, string>();
         var sp = services.BuildServiceProvider();
 
-        var httpContextMock = new Mock<HttpContext>();
-        httpContextMock.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
         var itemsDict = new Dictionary<object, object?>();
-        httpContextMock.Setup(c => c.Items).Returns(itemsDict);
-        var context = httpContextMock.Object;
+        httpContext.Items = itemsDict;
+        var context = httpContext;
         sp.BeginTenantScope();
 
         var ti2 = new TenantInfo { Id = "tenant2", Identifier = "tenant2" };
@@ -131,14 +130,14 @@ public class HttpContextExtensionShould
         var sp = services.BuildServiceProvider();
         sp.BeginTenantScope();
 
-        var httpContext = new Mock<HttpContext>();
-        httpContext.Setup(c => c.RequestServices).Returns(sp);
+        var httpContext = new DefaultHttpContext();
+        httpContext.RequestServices = sp;
         var first = new TenantInfo { Id = "first", Identifier = "first" };
         var second = new TenantInfo { Id = "second", Identifier = "second" };
 
-        httpContext.Object.TrySetTenantInfo<TenantInfo, string>(first);
-        httpContext.Object.TrySetTenantInfo<TenantInfo, string>(second);
+        httpContext.TrySetTenantInfo<TenantInfo, string>(first);
+        httpContext.TrySetTenantInfo<TenantInfo, string>(second);
 
-        Assert.Same(first, httpContext.Object.GetTenantInfo<TenantInfo, string>());
+        Assert.Same(first, httpContext.GetTenantInfo<TenantInfo, string>());
     }
 }
