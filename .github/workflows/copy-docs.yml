@@ -3,10 +3,19 @@ name: Copy Docs to Website
 on:
   workflow_dispatch:
     inputs:
-      branch:
-        description: Branch to copy docs from (for example, 10.x)
+      tag:
+        description: Release tag to copy docs from (for example, v10.2.0)
         required: true
         type: string
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to copy docs from
+        required: true
+        type: string
+    secrets:
+      workflow_pat:
+        required: true
 
 permissions:
   contents: read
@@ -15,21 +24,19 @@ jobs:
   checkout-copy-checkin:
     runs-on: ubuntu-latest
     steps:
+      - name: Validate tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "'$TAG' is not a release tag such as v10.2.0." >&2
+            exit 1
+          fi
+          echo "version=$TAG" >> "$GITHUB_ENV"
       - name: Checkout Finbuckle.MultiTenant
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.2.0
         with:
-          ref: ${{ inputs.branch }}
-          fetch-depth: 0
-      - name: Resolve latest version on branch
-        run: |
-          VERSION=$(git tag --merged HEAD --list 'v*' --sort=-version:refname | head -n 1)
-
-          if [ -z "$VERSION" ]; then
-            echo "No version tag was found on branch '${{ inputs.branch }}'." >&2
-            exit 1
-          fi
-
-          echo "version=$VERSION" >> "$GITHUB_ENV"
+          ref: refs/tags/${{ inputs.tag }}
       - name: Checkout Website
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.2.0
         with:
@@ -38,9 +45,9 @@ jobs:
           path: website
       - name: Copy Docs
         run: |
-          rm -rf "website/content/docs/${{ env.version }}"
-          mkdir -p "website/content/docs/${{ env.version }}"
-          cp docs/* "website/content/docs/${{ env.version }}"
+          rm -rf "website/content/docs/$version"
+          mkdir -p "website/content/docs/$version"
+          cp docs/* "website/content/docs/$version"
       - name: Checkin Website
         working-directory: website
         run: |
