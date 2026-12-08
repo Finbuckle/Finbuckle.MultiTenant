@@ -56,4 +56,4 @@ jobs:
     with:
       tag: ${{ github.event.release.tag_name || inputs.tag }}
     secrets:
-      workflow_pat: ${{ secrets.workflow_pat }}
+      FINBUCKLE_AUTOMATION_APP_SECRET: ${{ secrets.FINBUCKLE_AUTOMATION_APP_SECRET }}

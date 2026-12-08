@@ -14,7 +14,7 @@ on:
         required: true
         type: string
     secrets:
-      workflow_pat:
+      FINBUCKLE_AUTOMATION_APP_SECRET:
         required: true
 
 permissions:
@@ -37,11 +37,20 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.2.0
         with:
           ref: refs/tags/${{ inputs.tag }}
+      - name: Create app token for the website
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.FINBUCKLE_AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.FINBUCKLE_AUTOMATION_APP_SECRET }}
+          owner: Finbuckle
+          repositories: Finbuckle.Website
+          permission-contents: write
       - name: Checkout Website
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.2.0
         with:
-          repository: Finbuckle/Website
-          token: ${{ secrets.workflow_pat }}
+          repository: Finbuckle/Finbuckle.Website
+          token: ${{ steps.app-token.outputs.token }}
           path: website
       - name: Copy Docs
         run: |
@@ -50,8 +59,12 @@ jobs:
           cp docs/* "website/content/docs/$version"
       - name: Checkin Website
         working-directory: website
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          APP_USER_ID=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${APP_USER_ID}+${APP_SLUG}[bot]@users.noreply.github.com"
           git add .
           git diff --staged --quiet || (git commit -m "chore: docs generated" && git push)
