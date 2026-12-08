@@ -27,6 +27,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: dotnet prepare-release.cs
+      # The source lock files record the version the source projects reference each other at, so regenerate them after
+      # prepare-release changes the version, for the release commit to include them.
+      - name: regenerate lock files
+        if: steps.prepare.outputs.bump_level != ''
+        run: |
+          git ls-files -z -- 'src/*packages.lock.json' | xargs -0 -n1 dirname | while read -r project_dir; do
+            dotnet restore --force-evaluate "$project_dir"
+          done
       # Release branches require verified signatures, so the release commit is created through the
       # GraphQL API, which GitHub signs, instead of being pushed from the runner.
       - name: commit and tag
