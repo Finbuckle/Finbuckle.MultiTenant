@@ -5,21 +5,39 @@ on:
     - cron: '0 20 * * *'
   workflow_dispatch:
 
+# Pushes and pull requests use a Finbuckle Automation app token instead of GITHUB_TOKEN, because those made with
+# GITHUB_TOKEN do not trigger CI.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   update-dependencies:
     runs-on: ubuntu-latest
     strategy:
+      # Let each branch's update finish even when another branch's fails.
+      fail-fast: false
       matrix:
         branch: [10.x, main]
+    env:
+      BASE_BRANCH: ${{ matrix.branch }}
+      # One branch per target, force-pushed on each run, so an open pull request is refreshed instead of blocking
+      # newer updates.
+      UPDATE_BRANCH: fix/update-dependencies-${{ matrix.branch }}
     steps:
+      - name: Create app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.FINBUCKLE_AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.FINBUCKLE_AUTOMATION_APP_SECRET }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Checkout repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.2.0
         with:
           ref: ${{ matrix.branch }}
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -41,8 +59,13 @@ jobs:
             echo "${DELIMITER}"
           } >> "$GITHUB_OUTPUT"
 
+      # Regenerate every lock file the branch has. CI restores them in locked mode, so they must match the updated
+      # references.
       - name: Regenerate lock files
-        run: find src -name '*.csproj' -print0 | xargs -0 -n1 dotnet restore --force-evaluate
+        run: |
+          git ls-files -z -- '*packages.lock.json' | xargs -0 -n1 dirname | while read -r project_dir; do
+            dotnet restore --force-evaluate "$project_dir"
+          done
 
       - name: Check for changes
         id: changes
@@ -53,16 +76,28 @@ jobs:
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Commit and push
+      - name: Close outdated pull request
+        if: steps.changes.outputs.has_changes == 'false'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          PR_NUMBER=$(gh pr list --base "$BASE_BRANCH" --head "$UPDATE_BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$PR_NUMBER" ]; then
+            gh pr close "$PR_NUMBER" --delete-branch \
+              --comment "Dependencies on \`$BASE_BRANCH\` are already up to date; closing."
+          fi
+
+      - name: Commit, push and open or update pull request
         if: steps.changes.outputs.has_changes == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           UPDATE_REPORT: ${{ steps.update_deps.outputs.report }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          BRANCH="fix/update-dependencies-${{ matrix.branch }}-${{ github.run_id }}"
-          git checkout -b "$BRANCH"
+          APP_USER_ID=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${APP_USER_ID}+${APP_SLUG}[bot]@users.noreply.github.com"
+          git checkout -B "$UPDATE_BRANCH"
           PR_TITLE=""
           if ! git diff --quiet -- src; then
             git add src
@@ -76,21 +111,26 @@ jobs:
               PR_TITLE="chore(deps): update sample and test dependencies"
             fi
           fi
-          PR_TITLE="$PR_TITLE for ${{ matrix.branch }}"
-          if gh pr list \
-            --base "${{ matrix.branch }}" \
-            --state open \
-            --limit 1000 \
-            --json title \
-            --jq '.[].title' | grep -Fxq "$PR_TITLE"; then
-            echo "An open pull request with title '$PR_TITLE' already exists; skipping."
-            exit 0
+          PR_TITLE="$PR_TITLE for $BASE_BRANCH"
+
+          # Skip the push when the update branch already holds the same files, so an unchanged pull request is not
+          # rebuilt every day.
+          if git fetch --quiet origin "$UPDATE_BRANCH" 2>/dev/null && git diff --quiet FETCH_HEAD HEAD; then
+            echo "$UPDATE_BRANCH is already up to date."
+          else
+            git push --force origin "HEAD:refs/heads/$UPDATE_BRANCH"
           fi
-          git push origin "$BRANCH"
+
           BODY_FILE=$(mktemp)
           printf 'Automated dependency updates from `update-dependencies` workflow.\n\n<details>\n<summary>dotnet-outdated report</summary>\n\n```\n%s\n```\n\n</details>' "$UPDATE_REPORT" > "$BODY_FILE"
-          gh pr create \
-            --base "${{ matrix.branch }}" \
-            --head "$BRANCH" \
-            --title "$PR_TITLE" \
-            --body-file "$BODY_FILE"
+
+          PR_NUMBER=$(gh pr list --base "$BASE_BRANCH" --head "$UPDATE_BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$PR_NUMBER" ]; then
+            gh pr edit "$PR_NUMBER" --title "$PR_TITLE" --body-file "$BODY_FILE"
+          else
+            gh pr create \
+              --base "$BASE_BRANCH" \
+              --head "$UPDATE_BRANCH" \
+              --title "$PR_TITLE" \
+              --body-file "$BODY_FILE"
+          fi

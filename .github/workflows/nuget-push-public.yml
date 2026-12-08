@@ -49,3 +49,11 @@ jobs:
         env:
           NUGET_KEY: ${{steps.nuget-login.outputs.NUGET_API_KEY}}
         run: dotnet nuget push nupkgs/*.nupkg -k $NUGET_KEY -s https://api.nuget.org/v3/index.json --skip-duplicate
+  # Publish the docs only after the packages they describe are on NuGet.org.
+  copy-docs:
+    needs: build-test-prep-deploy
+    uses: ./.github/workflows/copy-docs.yml
+    with:
+      tag: ${{ github.event.release.tag_name || inputs.tag }}
+    secrets:
+      FINBUCKLE_AUTOMATION_APP_SECRET: ${{ secrets.FINBUCKLE_AUTOMATION_APP_SECRET }}
