@@ -1,0 +1,28 @@
+name: One-off CLA Agreement for finbuckle-automation
+
+# Temporary: posts the .NET Foundation CLA agreement as finbuckle-automation[bot] on its first pull request, then
+# this file is deleted. It runs only on a push to this branch that changes this file.
+on:
+  push:
+    branches: [claude/determined-goldberg-xdr353]
+    paths: [.github/workflows/cla-agree-once.yml]
+
+permissions: {}
+
+jobs:
+  agree:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.FINBUCKLE_AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.FINBUCKLE_AUTOMATION_APP_SECRET }}
+          permission-pull-requests: write
+      - name: Agree to the CLA on pull request 1254
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues/1254/comments" \
+            -f body='@dotnet-policy-service agree company="Finbuckle LLC"'
