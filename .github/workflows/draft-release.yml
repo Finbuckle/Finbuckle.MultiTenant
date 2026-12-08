@@ -14,7 +14,7 @@ jobs:
         with:
           token: ${{ github.token }}
           fetch-depth: 0
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10
       - name: build and test
@@ -27,19 +27,63 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: dotnet prepare-release.cs
-      - name: update lock files
-        if: steps.prepare.outputs.bump_level != ''
-        run: dotnet restore --force-evaluate
-      - name: commit, tag and push
+      # The source lock files record the version the source projects reference each other at, so regenerate them after
+      # prepare-release changes the version, for the release commit to include them.
+      - name: regenerate lock files
         if: steps.prepare.outputs.bump_level != ''
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git ls-files -z -- 'src/*packages.lock.json' | xargs -0 -n1 dirname | while read -r project_dir; do
+            dotnet restore --force-evaluate "$project_dir"
+          done
+      # Release branches require verified signatures, so the release commit is created through the
+      # GraphQL API, which GitHub signs, instead of being pushed from the runner.
+      - name: commit and tag
+        if: steps.prepare.outputs.bump_level != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW_VERSION: ${{ steps.prepare.outputs.new_version }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/release-commit"
+          mkdir -p "$work"
           git add -A
-          git commit -m "chore: release ${{ steps.prepare.outputs.new_version }}"
-          git tag ${{ steps.prepare.outputs.new_version }}
-          git push origin HEAD
-          git push origin ${{ steps.prepare.outputs.new_version }}
+
+          : > "$work/additions.jsonl"
+          git diff --cached --name-only -z --diff-filter=d | while IFS= read -r -d '' path; do
+            base64 -w0 "$path" > "$work/contents.b64"
+            jq -n --arg path "$path" --rawfile contents "$work/contents.b64" \
+              '{path: $path, contents: $contents}' >> "$work/additions.jsonl"
+          done
+
+          : > "$work/deletions.jsonl"
+          git diff --cached --name-only -z --diff-filter=D | while IFS= read -r -d '' path; do
+            jq -n --arg path "$path" '{path: $path}' >> "$work/deletions.jsonl"
+          done
+
+          jq -n \
+            --arg repo "$GITHUB_REPOSITORY" \
+            --arg branch "$GITHUB_REF_NAME" \
+            --arg head "$(git rev-parse HEAD)" \
+            --arg headline "chore: release $NEW_VERSION" \
+            --slurpfile additions "$work/additions.jsonl" \
+            --slurpfile deletions "$work/deletions.jsonl" \
+            '{
+              query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+              variables: { input: {
+                branch: { repositoryNameWithOwner: $repo, branchName: $branch },
+                expectedHeadOid: $head,
+                message: { headline: $headline },
+                fileChanges: { additions: $additions, deletions: $deletions }
+              } }
+            }' > "$work/payload.json"
+
+          oid=$(gh api graphql --input "$work/payload.json" --jq '.data.createCommitOnBranch.commit.oid')
+          if [ -z "$oid" ] || [ "$oid" = "null" ]; then
+            echo "createCommitOnBranch did not return a commit" >&2
+            exit 1
+          fi
+          echo "Created release commit $oid on $GITHUB_REF_NAME"
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$NEW_VERSION" -f sha="$oid"
       - name: create draft release
         if: steps.prepare.outputs.bump_level != ''
         env:
