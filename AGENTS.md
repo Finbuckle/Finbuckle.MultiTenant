@@ -74,12 +74,12 @@ Run the narrowest relevant tests while iterating, then run `dotnet test` or the 
 - Test classes are generally named `*Should`, with behavior-oriented `[Fact]` methods such as `ResolveTenantContextIfTenantFound`.
 - Place tests in the matching project under `test/` for the package being changed.
 - When changing tenant resolution, stores, strategies, ASP.NET Core middleware, EF Core behavior, Identity integration, or options behavior, add or update focused tests for the changed behavior.
-- Test projects may override package versions from `test/Directory.Build.props`; follow the local pattern rather than introducing central package management.
+- Test projects set package versions directly in their `.csproj` files; follow the local pattern rather than introducing central package management.
 
 ## Package and Dependency Notes
 
 - Package metadata and shared source settings live in `src/Directory.Build.props`.
-- Package lock files are enabled. If package references change, update the corresponding `packages.lock.json` files intentionally.
+- Package lock files are enabled for `src/` projects only, and CI restores them in locked mode. If package references in `src/` change, update the corresponding `packages.lock.json` files intentionally. Test and sample projects do not use lock files; do not add them.
 - All source projects currently target `net11.0`.
 - Do not change package versions, package metadata, target frameworks, or lock files as a side effect of unrelated work.
 
