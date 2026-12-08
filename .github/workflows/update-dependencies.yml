@@ -160,14 +160,11 @@ jobs:
             fi
           done
 
-          # Only a change to the source projects' own package references changes what the packages depend on. Lock file
-          # changes alone, such as those that follow a release's version bump, are chores, so they don't trigger a
-          # release.
-          PR_TYPE="chore"
-          if ! git diff --cached --quiet -- 'src/*.csproj' 'src/*.props'; then
-            PR_TYPE="fix"
+          if ! git diff --cached --quiet -- src; then
+            PR_TITLE="fix(deps): update dependencies for $BASE_BRANCH"
+          else
+            PR_TITLE="chore(deps): update sample and test dependencies for $BASE_BRANCH"
           fi
-          PR_TITLE="$PR_TYPE(deps): update dependencies for $BASE_BRANCH"
 
           # Leave the update branch alone when it already holds the same files in signed commits, so an unchanged pull
           # request is not rebuilt every day.
@@ -184,7 +181,7 @@ jobs:
             HEAD_SHA=$BASE_SHA
             set_ref "$STAGING_BRANCH" "$BASE_SHA"
             if ! git diff --cached --quiet -- src; then
-              commit_paths "$PR_TYPE(deps): update source dependencies" src
+              commit_paths "fix(deps): update source dependencies" src
             fi
             if ! git diff --cached --quiet -- samples test; then
               commit_paths "chore(deps): update sample and test dependencies" samples test
