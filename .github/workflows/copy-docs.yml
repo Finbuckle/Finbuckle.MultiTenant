@@ -57,14 +57,55 @@ jobs:
           rm -rf "website/content/docs/$version"
           mkdir -p "website/content/docs/$version"
           cp docs/* "website/content/docs/$version"
+      # The website commit is created through the GraphQL API, which GitHub signs, instead of being pushed from the
+      # runner.
       - name: Checkin Website
         working-directory: website
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
-          APP_USER_ID=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)
-          git config user.name "${APP_SLUG}[bot]"
-          git config user.email "${APP_USER_ID}+${APP_SLUG}[bot]@users.noreply.github.com"
-          git add .
-          git diff --staged --quiet || (git commit -m "chore: docs generated" && git push)
+          set -euo pipefail
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The website already has these docs for $version."
+            exit 0
+          fi
+
+          work="$RUNNER_TEMP/docs-commit"
+          mkdir -p "$work"
+
+          : > "$work/additions.jsonl"
+          git diff --cached --name-only -z --diff-filter=d | while IFS= read -r -d '' path; do
+            base64 -w0 "$path" > "$work/contents.b64"
+            jq -n --arg path "$path" --rawfile contents "$work/contents.b64" \
+              '{path: $path, contents: $contents}' >> "$work/additions.jsonl"
+          done
+
+          : > "$work/deletions.jsonl"
+          git diff --cached --name-only -z --diff-filter=D | while IFS= read -r -d '' path; do
+            jq -n --arg path "$path" '{path: $path}' >> "$work/deletions.jsonl"
+          done
+
+          jq -n \
+            --arg repo "Finbuckle/Finbuckle.Website" \
+            --arg branch "$(git rev-parse --abbrev-ref HEAD)" \
+            --arg head "$(git rev-parse HEAD)" \
+            --arg headline "chore: docs generated" \
+            --slurpfile additions "$work/additions.jsonl" \
+            --slurpfile deletions "$work/deletions.jsonl" \
+            '{
+              query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+              variables: { input: {
+                branch: { repositoryNameWithOwner: $repo, branchName: $branch },
+                expectedHeadOid: $head,
+                message: { headline: $headline },
+                fileChanges: { additions: $additions, deletions: $deletions }
+              } }
+            }' > "$work/payload.json"
+
+          oid=$(gh api graphql --input "$work/payload.json" --jq '.data.createCommitOnBranch.commit.oid')
+          if [ -z "$oid" ] || [ "$oid" = "null" ]; then
+            echo "createCommitOnBranch did not return a commit" >&2
+            exit 1
+          fi
+          echo "Created docs commit $oid for $version"
