@@ -47,15 +47,20 @@ jobs:
       - name: Install dotnet-outdated
         run: dotnet tool install --global dotnet-outdated-tool
 
+      # Check one project at a time. With --recursive, dotnet-outdated restores projects in parallel, and projects that
+      # share a reference can race on its obj files and fail. Failures stop the job instead of skipping projects.
       - name: Update dependencies
         id: update_deps
         run: |
+          set -o pipefail
+          REPORT_FILE=$(mktemp)
+          git ls-files -z -- 'src/*.csproj' 'samples/*.csproj' 'test/*.csproj' | while IFS= read -r -d '' project; do
+            dotnet outdated --upgrade --version-lock Major "$project" | tee -a "$REPORT_FILE"
+          done
           DELIMITER=$(openssl rand -hex 16)
           {
             echo "report<<${DELIMITER}"
-            dotnet outdated --upgrade --version-lock Major --recursive "$GITHUB_WORKSPACE/src" || true
-            dotnet outdated --upgrade --version-lock Major --recursive "$GITHUB_WORKSPACE/samples" || true
-            dotnet outdated --upgrade --version-lock Major --recursive "$GITHUB_WORKSPACE/test" || true
+            cat "$REPORT_FILE"
             echo "${DELIMITER}"
           } >> "$GITHUB_OUTPUT"
 
