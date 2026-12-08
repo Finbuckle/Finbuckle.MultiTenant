@@ -92,38 +92,105 @@ jobs:
               --comment "Dependencies on \`$BASE_BRANCH\` are already up to date; closing."
           fi
 
+      # The commits are created through the GraphQL API, which GitHub signs, instead of being pushed from the runner:
+      # rulesets on the target branches require every commit in a pull request to have a verified signature. They are
+      # built on a staging branch and then moved to the update branch in one step, so the update branch never points at
+      # the base commit, which GitHub would treat as the pull request having been merged.
       - name: Commit, push and open or update pull request
         if: steps.changes.outputs.has_changes == 'true'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           UPDATE_REPORT: ${{ steps.update_deps.outputs.report }}
-          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
-          APP_USER_ID=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)
-          git config user.name "${APP_SLUG}[bot]"
-          git config user.email "${APP_USER_ID}+${APP_SLUG}[bot]@users.noreply.github.com"
-          git checkout -B "$UPDATE_BRANCH"
-          PR_TITLE=""
-          if ! git diff --quiet -- src; then
-            git add src
-            git commit -m "fix(deps): update source dependencies"
-            PR_TITLE="fix(deps): update dependencies"
-          fi
-          if ! git diff --quiet -- samples test; then
-            git add samples test
-            git commit -m "chore(deps): update sample and test dependencies"
-            if [ -z "$PR_TITLE" ]; then
-              PR_TITLE="chore(deps): update sample and test dependencies"
-            fi
-          fi
-          PR_TITLE="$PR_TITLE for $BASE_BRANCH"
+          set -euo pipefail
+          STAGING_BRANCH="$UPDATE_BRANCH-staging"
+          BASE_SHA=$(git rev-parse HEAD)
+          WORK=$(mktemp -d)
 
-          # Skip the push when the update branch already holds the same files, so an unchanged pull request is not
-          # rebuilt every day.
-          if git fetch --quiet origin "$UPDATE_BRANCH" 2>/dev/null && git diff --quiet FETCH_HEAD HEAD; then
+          # Point a branch at a commit, creating the branch if needed.
+          set_ref() {
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$1" >/dev/null 2>&1; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$1" -f sha="$2" -F force=true >/dev/null
+            else
+              gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$1" -f sha="$2" >/dev/null
+            fi
+          }
+
+          # Create a signed commit on the staging branch holding the staged changes under the given paths.
+          commit_paths() {
+            local message=$1
+            shift
+            : > "$WORK/additions.jsonl"
+            git diff --cached --name-only -z --diff-filter=d -- "$@" | while IFS= read -r -d '' path; do
+              base64 -w0 "$path" > "$WORK/contents.b64"
+              jq -n --arg path "$path" --rawfile contents "$WORK/contents.b64" \
+                '{path: $path, contents: $contents}' >> "$WORK/additions.jsonl"
+            done
+            : > "$WORK/deletions.jsonl"
+            git diff --cached --name-only -z --diff-filter=D -- "$@" | while IFS= read -r -d '' path; do
+              jq -n --arg path "$path" '{path: $path}' >> "$WORK/deletions.jsonl"
+            done
+            jq -n \
+              --arg repo "$GITHUB_REPOSITORY" \
+              --arg branch "$STAGING_BRANCH" \
+              --arg head "$HEAD_SHA" \
+              --arg headline "$message" \
+              --slurpfile additions "$WORK/additions.jsonl" \
+              --slurpfile deletions "$WORK/deletions.jsonl" \
+              '{
+                query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+                variables: { input: {
+                  branch: { repositoryNameWithOwner: $repo, branchName: $branch },
+                  expectedHeadOid: $head,
+                  message: { headline: $headline },
+                  fileChanges: { additions: $additions, deletions: $deletions }
+                } }
+              }' > "$WORK/payload.json"
+            HEAD_SHA=$(gh api graphql --input "$WORK/payload.json" --jq '.data.createCommitOnBranch.commit.oid')
+            if [ -z "$HEAD_SHA" ] || [ "$HEAD_SHA" = "null" ]; then
+              echo "createCommitOnBranch did not return a commit" >&2
+              exit 1
+            fi
+          }
+
+          # Stage the folders this branch has; git add rejects a path that does not exist.
+          for dir in src samples test; do
+            if [ -d "$dir" ]; then
+              git add -A -- "$dir"
+            fi
+          done
+
+          # Only a change to the source projects' own package references changes what the packages depend on. Lock file
+          # changes alone, such as those that follow a release's version bump, are chores, so they don't trigger a
+          # release.
+          PR_TYPE="chore"
+          if ! git diff --cached --quiet -- 'src/*.csproj' 'src/*.props'; then
+            PR_TYPE="fix"
+          fi
+          PR_TITLE="$PR_TYPE(deps): update dependencies for $BASE_BRANCH"
+
+          # Leave the update branch alone when it already holds the same files in signed commits, so an unchanged pull
+          # request is not rebuilt every day.
+          DESIRED_TREE=$(git write-tree)
+          UP_TO_DATE=false
+          if git fetch --quiet origin "$UPDATE_BRANCH" 2>/dev/null \
+            && [ "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$DESIRED_TREE" ] \
+            && [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$(git rev-parse FETCH_HEAD)" --jq .commit.verification.verified)" = "true" ]; then
+            UP_TO_DATE=true
             echo "$UPDATE_BRANCH is already up to date."
-          else
-            git push --force origin "HEAD:refs/heads/$UPDATE_BRANCH"
+          fi
+
+          if [ "$UP_TO_DATE" = false ]; then
+            HEAD_SHA=$BASE_SHA
+            set_ref "$STAGING_BRANCH" "$BASE_SHA"
+            if ! git diff --cached --quiet -- src; then
+              commit_paths "$PR_TYPE(deps): update source dependencies" src
+            fi
+            if ! git diff --cached --quiet -- samples test; then
+              commit_paths "chore(deps): update sample and test dependencies" samples test
+            fi
+            set_ref "$UPDATE_BRANCH" "$HEAD_SHA"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$STAGING_BRANCH"
           fi
 
           BODY_FILE=$(mktemp)
