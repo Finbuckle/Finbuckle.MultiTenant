@@ -5,8 +5,8 @@ on:
     - cron: '0 20 * * *'
   workflow_dispatch:
 
-# Pushes and pull requests use workflow_pat instead of GITHUB_TOKEN, because those made with GITHUB_TOKEN do not
-# trigger CI. workflow_pat needs Contents and Pull requests write access to this repository.
+# Pushes and pull requests use a Finbuckle Automation app token instead of GITHUB_TOKEN, because those made with
+# GITHUB_TOKEN do not trigger CI.
 permissions:
   contents: read
 
@@ -22,11 +22,20 @@ jobs:
       # newer updates.
       UPDATE_BRANCH: fix/update-dependencies-${{ matrix.branch }}
     steps:
+      - name: Create app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.FINBUCKLE_AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.FINBUCKLE_AUTOMATION_APP_SECRET }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Checkout repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.2.0
         with:
           ref: ${{ matrix.branch }}
-          token: ${{ secrets.workflow_pat }}
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -68,7 +77,7 @@ jobs:
       - name: Close outdated pull request
         if: steps.changes.outputs.has_changes == 'false'
         env:
-          GH_TOKEN: ${{ secrets.workflow_pat }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           PR_NUMBER=$(gh pr list --base "$BASE_BRANCH" --head "$UPDATE_BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -n "$PR_NUMBER" ]; then
@@ -79,11 +88,13 @@ jobs:
       - name: Commit, push and open or update pull request
         if: steps.changes.outputs.has_changes == 'true'
         env:
-          GH_TOKEN: ${{ secrets.workflow_pat }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           UPDATE_REPORT: ${{ steps.update_deps.outputs.report }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          APP_USER_ID=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${APP_USER_ID}+${APP_SLUG}[bot]@users.noreply.github.com"
           git checkout -B "$UPDATE_BRANCH"
           PR_TITLE=""
           if ! git diff --quiet -- src; then
