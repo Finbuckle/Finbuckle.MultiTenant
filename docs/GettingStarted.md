@@ -13,8 +13,8 @@ Core app install `Finbuckle.MultiTenant.AspNetCore`:
 dotnet add package Finbuckle.MultiTenant.AspNetCore
 ```
 
-Release builds show warning `FBMT0001` until you accept the Open Source Maintenance Fee EULA by setting
-`<AcceptFinbuckleEULA>true</AcceptFinbuckleEULA>` in your project. See
+Builds report `FBMT0001` until you accept the Open Source Maintenance Fee EULA: an error in Release builds and a
+warning in other builds. To accept it, set `<AcceptFinbuckleEULA>true</AcceptFinbuckleEULA>` in your project. See
 [Open Source Maintenance Fee](Introduction#open-source-maintenance-fee) for details.
 
 ## Basic Configuration

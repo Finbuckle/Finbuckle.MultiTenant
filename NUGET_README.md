@@ -12,8 +12,8 @@ See [https://www.finbuckle.com/Products](https://www.finbuckle.com/Products) for
 - **The source code** is licensed under the
   [Apache 2.0 license](https://github.com/Finbuckle/Finbuckle.MultiTenant/blob/main/LICENSE).
 
-Release builds show warning `FBMT0001` until the EULA is accepted. To accept it, set
-`<AcceptFinbuckleEULA>true</AcceptFinbuckleEULA>` in your project file or `Directory.Build.props`.
+Builds report `FBMT0001` until the EULA is accepted: an error in Release builds and a warning in other builds. To
+accept it, set `<AcceptFinbuckleEULA>true</AcceptFinbuckleEULA>` in your project file or `Directory.Build.props`.
 
 This package and its assemblies have GitHub artifact attestations that prove they were built from the
 [source repository](https://github.com/Finbuckle/Finbuckle.MultiTenant). See

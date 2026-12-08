@@ -54,8 +54,9 @@ in revenue-generating activities is subject to the maintenance fee. See
 Visual Studio asks you to accept the EULA when you install the packages. Other tools such as `dotnet add package` don't
 prompt.
 
-Release builds that reference the official packages show warning `FBMT0001` until the EULA is accepted. To accept it,
-set the `AcceptFinbuckleEULA` property in your project file or `Directory.Build.props`:
+Builds that reference the official packages report `FBMT0001` until the EULA is accepted. Release builds fail with an
+error, and other builds, such as Debug builds, show a warning. To accept it, set the `AcceptFinbuckleEULA` property in
+your project file or `Directory.Build.props`:
 
 ```xml
 <PropertyGroup>
@@ -64,7 +65,7 @@ set the `AcceptFinbuckleEULA` property in your project file or `Directory.Build.
 ```
 
 It can also be passed on the command line, for example `dotnet build -c Release -p:AcceptFinbuckleEULA=true`. Builds
-that treat warnings as errors fail until the property is set.
+that treat warnings as errors fail in every configuration until the property is set.
 
 ## Verifying Packages
 
