@@ -5,9 +5,10 @@ on:
     - cron: '0 20 * * *'
   workflow_dispatch:
 
+# Pushes and pull requests use workflow_pat instead of GITHUB_TOKEN, because those made with GITHUB_TOKEN do not
+# trigger CI. workflow_pat needs Contents and Pull requests write access to this repository.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   update-dependencies:
@@ -25,6 +26,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.2.0
         with:
           ref: ${{ matrix.branch }}
+          token: ${{ secrets.workflow_pat }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -66,7 +68,7 @@ jobs:
       - name: Close outdated pull request
         if: steps.changes.outputs.has_changes == 'false'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.workflow_pat }}
         run: |
           PR_NUMBER=$(gh pr list --base "$BASE_BRANCH" --head "$UPDATE_BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -n "$PR_NUMBER" ]; then
@@ -77,7 +79,7 @@ jobs:
       - name: Commit, push and open or update pull request
         if: steps.changes.outputs.has_changes == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.workflow_pat }}
           UPDATE_REPORT: ${{ steps.update_deps.outputs.report }}
         run: |
           git config user.name "github-actions[bot]"
