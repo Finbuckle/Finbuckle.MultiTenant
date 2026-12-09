@@ -6,7 +6,7 @@
 //        Run from the repository root.
 //
 // What this script does:
-//    1. Find the most recent semantic-version git tag (v1.2.3)
+//    1. Find the most recent semantic-version git tag (v1.2.3) reachable from HEAD
 //    2. Collect every commit since that tag
 //    3. Parse commits against the Conventional Commits spec
 //    4. Calculate the version bump: MAJOR / MINOR / PATCH / none
@@ -270,8 +270,10 @@ static (string? tag, SemanticVersion? version) FindLatestTag()
 
     const string pattern = @"^v(\d+)\.(\d+)\.(\d+)$";
 
+    // --merged HEAD keeps only tags reachable from the current commit, so a maintenance
+    // branch (e.g. 10.x) ignores newer tags from other release lines (e.g. v11.0.0).
     // --sort=-version:refname treats tag names as semver and orders newest first
-    var allTags = Git("tag --list --sort=-version:refname")
+    var allTags = Git("tag --list --merged HEAD --sort=-version:refname")
                     .Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
     foreach (var raw in allTags)
