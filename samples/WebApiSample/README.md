@@ -11,7 +11,7 @@ The sample extends the default `dotnet new webapi` template to support multi-ten
 - **Base Path Strategy**: Tenants are identified by the first segment of the URL path (e.g., `/acme/weatherforecast`)
 - **In-Memory Store**: Tenant configuration is stored in memory for simplicity
 - **Custom Tenant Info**: Extends `TenantInfo` with a `PreferredLanguage` property
-- **Path Rebasing**: The `BasePathStrategy` automatically adjusts ASP.NET Core's path base, so endpoint routes don't need to include the tenant identifier
+- **Path Rebasing**: After the tenant is resolved, the `BasePathStrategy` moves the tenant segment into ASP.NET Core's path base (e.g., path base `/acme`, path `/weatherforecast`). Endpoint routing runs before this, so the endpoint route still includes the tenant segment as `{__tenant__}`
 
 ## Configuration
 
