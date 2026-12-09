@@ -68,8 +68,10 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 11
+      # Microsoft publishes the Sign CLI (https://github.com/dotnet/sign) only as prereleases. The 1.x versions of the
+      # sign package on NuGet.org are an unrelated library, not a .NET tool.
       - name: Install Sign CLI
-        run: dotnet tool install --tool-path . sign --version 1.1.5
+        run: dotnet tool install --tool-path . sign --version 0.9.1-beta.26552.4
       - name: Azure login
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
