@@ -78,7 +78,11 @@ public static class ServiceCollectionExtensions
     /// Registers a MultiTenant db context as a scoped service.
     /// </summary>
     /// <param name="services">The service collection to add registrations to.</param>
-    /// <param name="optionsAction">An action to configure the <see cref="DbContextOptionsBuilder"/> with access to the <see cref="IServiceProvider"/>.</param>
+    /// <param name="optionsAction">
+    /// An action to configure the <see cref="DbContextOptionsBuilder"/> with access to the scoped
+    /// <see cref="IServiceProvider"/>. It runs once per scope, so it can configure per-tenant settings such as the
+    /// connection string from the current tenant.
+    /// </param>
     /// <typeparam name="T">
     /// The <see cref="DbContext"/> type to register. Must implement
     /// <see cref="IMultiTenantDbContext{TId}"/> so tenant context can be applied.
@@ -89,7 +93,8 @@ public static class ServiceCollectionExtensions
         Action<IServiceProvider, DbContextOptionsBuilder> optionsAction)
         where T : DbContext, IMultiTenantDbContext<TId> where TId : IEquatable<TId>
     {
-        services.AddDbContextFactory<T>(optionsAction);
+        // Scoped, so the options are built in each scope for its tenant rather than once and shared by every tenant.
+        services.AddDbContextFactory<T>(optionsAction, ServiceLifetime.Scoped);
         services.AddScoped<T>(sp =>
         {
             var factory = sp.GetRequiredService<IDbContextFactory<T>>();

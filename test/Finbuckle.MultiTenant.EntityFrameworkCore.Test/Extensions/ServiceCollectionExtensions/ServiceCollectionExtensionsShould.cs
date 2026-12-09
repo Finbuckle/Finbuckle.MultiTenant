@@ -122,6 +122,29 @@ public class ServiceCollectionExtensionsShould
     }
 
     [Fact]
+    public void AddMultiTenantDbContext_ServiceProviderOverloadBuildsOptionsPerTenant()
+    {
+        var services = new ServiceCollection();
+        services.AddMultiTenant<TenantInfo, string>();
+        services.AddMultiTenantDbContext<NonPooledTestDbContext, string>((sp, options) =>
+        {
+            var tenantInfo = sp.GetRequiredService<ITenantContext<TenantInfo, string>>().TenantInfo;
+            options.UseSqlite($"DataSource={tenantInfo?.Id}.db");
+        });
+        using var sp = services.BuildServiceProvider();
+
+        string GetConnectionString(string tenantId)
+        {
+            using var scope = sp.CreateScope();
+            scope.ServiceProvider.BeginTenantScope(new TenantInfo { Id = tenantId, Identifier = tenantId });
+            return scope.ServiceProvider.GetRequiredService<NonPooledTestDbContext>().Database.GetConnectionString()!;
+        }
+
+        Assert.Equal("DataSource=tenant-a.db", GetConnectionString("tenant-a"));
+        Assert.Equal("DataSource=tenant-b.db", GetConnectionString("tenant-b"));
+    }
+
+    [Fact]
     public void AddMultiTenantDbContext_RegistersDbContextAsScoped()
     {
         var services = new ServiceCollection();

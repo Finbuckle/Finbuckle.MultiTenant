@@ -406,7 +406,7 @@ builder.Services.AddMultiTenantDbContext<BloggingDbContext, string>(options =>
 ```
 
 If the connection string or provider varies per tenant, use the overload that provides access to the scoped
-`IServiceProvider`:
+`IServiceProvider`. The action runs once per scope, so each context is configured for its own scope's tenant:
 
 ```csharp
 builder.Services.AddMultiTenantDbContext<BloggingDbContext, string>((sp, options) =>
