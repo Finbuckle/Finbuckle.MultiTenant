@@ -104,6 +104,8 @@ public class ServiceCollectionExtensionsShould
         var context = scope.ServiceProvider.GetRequiredService<PooledTestDbContext>();
 
         Assert.Null(context.TenantInfo);
+        // Without a tenant, multi-tenant entities still can't be tracked, so nothing is written to an unknown tenant.
+        Assert.Throws<MultiTenantException>(() => context.Add(new PooledBlog { Title = "blog" }));
     }
 
     [Fact]
@@ -119,6 +121,8 @@ public class ServiceCollectionExtensionsShould
         var context = scope.ServiceProvider.GetRequiredService<NonPooledTestDbContext>();
 
         Assert.Null(context.TenantInfo);
+        // Without a tenant, multi-tenant entities still can't be tracked, so nothing is written to an unknown tenant.
+        Assert.Throws<MultiTenantException>(() => context.Add(new NonPooledBlog { Title = "blog" }));
     }
 
     [Fact]
