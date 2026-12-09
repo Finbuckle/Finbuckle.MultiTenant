@@ -91,6 +91,37 @@ public class ServiceCollectionExtensionsShould
     // AddMultiTenantDbContext tests
 
     [Fact]
+    public void AddPooledMultiTenantDbContext_ResolvesWithoutTenantOutsideAmbientScope()
+    {
+        var services = new ServiceCollection();
+        services.AddMultiTenant<TenantInfo, string>();
+        services.AddPooledMultiTenantDbContext<PooledTestDbContext, string>(
+            options => options.UseSqlite("DataSource=pool-no-scope-test;Mode=Memory;Cache=Shared"),
+            poolSize: 1);
+        using var sp = services.BuildServiceProvider();
+        using var scope = sp.CreateScope();
+
+        var context = scope.ServiceProvider.GetRequiredService<PooledTestDbContext>();
+
+        Assert.Null(context.TenantInfo);
+    }
+
+    [Fact]
+    public void AddMultiTenantDbContext_ResolvesWithoutTenantOutsideAmbientScope()
+    {
+        var services = new ServiceCollection();
+        services.AddMultiTenant<TenantInfo, string>();
+        services.AddMultiTenantDbContext<NonPooledTestDbContext, string>(
+            options => options.UseSqlite("DataSource=no-scope-test;Mode=Memory;Cache=Shared"));
+        using var sp = services.BuildServiceProvider();
+        using var scope = sp.CreateScope();
+
+        var context = scope.ServiceProvider.GetRequiredService<NonPooledTestDbContext>();
+
+        Assert.Null(context.TenantInfo);
+    }
+
+    [Fact]
     public void AddMultiTenantDbContext_RegistersDbContextAsScoped()
     {
         var services = new ServiceCollection();

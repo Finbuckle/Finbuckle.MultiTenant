@@ -396,7 +396,8 @@ dbContext.TenantInfo = newTenantInfo;
 For most apps, such as typical ASP.NET Core apps, the `AddMultiTenantDbContext` extension method is the recommended
 way to register a shared-database context. It registers the context as a scoped service, automatically binds
 `TenantInfo` from the current request's tenant, and wires up `EnforceMultiTenantOnTracking` so that tracked entities
-are stamped with the correct `TenantId`.
+are stamped with the correct `TenantId`. A context resolved outside an ambient tenant scope, such as at startup or by
+design-time tools, gets a null `TenantInfo`.
 
 ```csharp
 // Program.cs

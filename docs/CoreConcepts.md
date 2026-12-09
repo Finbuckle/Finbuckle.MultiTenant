@@ -105,8 +105,10 @@ default implementation is `AmbientTenantContext<TTenantInfo, TId>`, obtained fro
   state with `ITenantContext`, as the default `AmbientTenantContext` registration does. In ASP.NET Core,
   `UseMultiTenant<TId>()` throws a `MultiTenantException` at startup if it resolves to different instances.
 * Accessing `TenantInfo` before a scope has been established throws a `MultiTenantException`
-  (`"No ambient tenant scope has been established."`). Per-tenant options are the exception: options resolved
-  outside a scope, such as by a singleton created at startup, are built as if no tenant is resolved.
+  (`"No ambient tenant scope has been established."`). Finbuckle.MultiTenant's own services allow for code that runs
+  outside a scope, such as at startup, in hosted services, or in design-time tools: per-tenant options are built as if
+  no tenant is resolved, and contexts registered with `AddMultiTenantDbContext` or `AddPooledMultiTenantDbContext` get a
+  null `TenantInfo`.
 * The `TenantInfo` property holds the current tenant info. Within a scope it **can only be set once** — attempting to
   set it a second time throws a `MultiTenantException`. A tenant assigned to the context must be valid: its `Id` must be
   non-default and its `Identifier` non-empty (see [`ITenantInfo` and `TenantInfo`](#itenantinfo-and-tenantinfo)).

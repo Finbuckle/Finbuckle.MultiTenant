@@ -36,7 +36,7 @@ public static class ServiceCollectionExtensions
             var context = pooledFactory.CreateDbContext();
             context.ChangeTracker.Clear();
 
-            var tenantInfo = sp.GetRequiredService<ITenantContext<TId>>().TenantInfo;
+            var tenantInfo = GetTenantInfoOrDefault(sp.GetRequiredService<ITenantContext<TId>>());
             context.TenantInfo = tenantInfo;
             context.EnforceMultiTenantOnTracking<T, TId>();
 
@@ -94,7 +94,7 @@ public static class ServiceCollectionExtensions
         {
             var factory = sp.GetRequiredService<IDbContextFactory<T>>();
             var context = factory.CreateDbContext();
-            var tenantInfo = sp.GetRequiredService<ITenantContext<TId>>().TenantInfo;
+            var tenantInfo = GetTenantInfoOrDefault(sp.GetRequiredService<ITenantContext<TId>>());
             context.TenantInfo = tenantInfo;
             context.EnforceMultiTenantOnTracking<T,TId>();
 
@@ -103,4 +103,15 @@ public static class ServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Gets the current tenant, or <c>null</c> if no tenant is resolved or no ambient tenant scope is active.
+    /// </summary>
+    /// <remarks>
+    /// A context can be resolved outside an ambient tenant scope, for example at startup to run migrations, in a hosted
+    /// service, or by design-time tools. That binds no tenant rather than throwing.
+    /// </remarks>
+    private static ITenantInfo<TId>? GetTenantInfoOrDefault<TId>(ITenantContext<TId> tenantContext)
+        where TId : IEquatable<TId> =>
+        tenantContext is ITenantScopeProvider { HasScope: false } ? null : tenantContext.TenantInfo;
 }
