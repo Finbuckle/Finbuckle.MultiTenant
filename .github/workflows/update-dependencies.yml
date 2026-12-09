@@ -17,7 +17,7 @@ jobs:
       # Let each branch's update finish even when another branch's fails.
       fail-fast: false
       matrix:
-        branch: [10.x, main]
+        branch: [10.x, 11.x]
     env:
       BASE_BRANCH: ${{ matrix.branch }}
       # One branch per target, force-pushed on each run, so an open pull request is refreshed instead of blocking
