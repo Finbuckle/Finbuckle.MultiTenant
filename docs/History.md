@@ -1,5 +1,14 @@
 # Version History
 
+## [11.0.1](https://github.com/Finbuckle/Finbuckle.MultiTenant/compare/v11.0.0...v11.0.1) (2026-12-09)
+
+### Bug Fixes
+
+#### deps
+
+* update dependencies for main ([#1254](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1254) by [@finbuckle-automation[bot]](https://github.com/finbuckle-automation[bot])) ([9bf0a34](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/9bf0a34759599e88aed6bee0898dd4169bcd0cc4))
+
+
 ## [11.0.0](https://github.com/Finbuckle/Finbuckle.MultiTenant/compare/v10.2.0...v11.0.0) (2026-11-24)
 
 ### ⚠ BREAKING CHANGES
