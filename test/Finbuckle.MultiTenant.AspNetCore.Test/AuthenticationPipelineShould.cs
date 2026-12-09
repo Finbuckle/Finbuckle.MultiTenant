@@ -77,6 +77,42 @@ public class AuthenticationPipelineShould
     }
 
     [Fact]
+    public async Task StartWithPerTenantAuthenticationOptions()
+    {
+        using var host = await new HostBuilder()
+            .ConfigureWebHost(webBuilder => webBuilder
+                .UseTestServer()
+                .ConfigureServices(services =>
+                {
+                    services.AddRouting();
+                    services.AddAuthentication("capture")
+                        .AddScheme<AuthenticationSchemeOptions, CaptureChallengeHandler>("capture", _ => { });
+                    services.AddMultiTenant<TenantInfo, string>()
+                        .WithStaticStrategy("initech")
+                        .WithInMemoryStore()
+                        .WithPerTenantAuthentication();
+                })
+                .Configure(app =>
+                {
+                    app.UseRouting();
+                    app.UseMultiTenant<string>();
+                    app.UseAuthentication();
+                    app.UseEndpoints(endpoints =>
+                        endpoints.Map("/challenge", context => context.ChallengeAsync("capture")));
+                }))
+            .StartAsync();
+        using (var scope = host.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<TenantManager<TenantInfo, string>>()
+                .AddAsync(new TenantInfo { Id = "initech-id", Identifier = "initech" });
+        }
+
+        var response = await host.GetTestClient().GetStringAsync("/challenge");
+
+        Assert.Equal("initech", response);
+    }
+
+    [Fact]
     public async Task ResolveTenantFromRemoteCallbackState()
     {
         var stateDataFormat = Substitute.For<ISecureDataFormat<AuthenticationProperties>>();

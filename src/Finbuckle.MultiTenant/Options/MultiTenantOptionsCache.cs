@@ -31,13 +31,26 @@ public class MultiTenantOptionsCache<
     }
 
     /// <summary>
+    /// Gets the cache key for the current tenant, or <see cref="string.Empty"/> when there is no current tenant.
+    /// </summary>
+    /// <remarks>
+    /// Options can be created outside any ambient tenant scope, for example when a singleton such as the
+    /// authentication scheme provider is built at startup. That is treated as no tenant rather than an error.
+    /// </remarks>
+    private string GetCurrentTenantId()
+    {
+        if (tenantContext is ITenantScopeProvider { HasScope: false })
+            return string.Empty;
+
+        return tenantContext.TenantInfo?.Id.ToString() ?? string.Empty;
+    }
+
+    /// <summary>
     /// Clears all cached options for the current tenant.
     /// </summary>
     public void Clear()
     {
-        var tenantId = tenantContext.TenantInfo == null
-            ? string.Empty
-            : tenantContext.TenantInfo.Id.ToString() ?? string.Empty;
+        var tenantId = GetCurrentTenantId();
         map.TryRemove(tenantId, out _);
     }
 
@@ -66,9 +79,7 @@ public class MultiTenantOptionsCache<
         ArgumentNullException.ThrowIfNull(createOptions);
 
         name ??= Microsoft.Extensions.Options.Options.DefaultName;
-        var tenantId = tenantContext.TenantInfo == null
-            ? string.Empty
-            : tenantContext.TenantInfo.Id.ToString() ?? string.Empty;
+        var tenantId = GetCurrentTenantId();
         var cache = map.GetOrAdd(tenantId, static _ => new OptionsCache<TOptions>());
 
         return cache.GetOrAdd(name, createOptions);
@@ -84,9 +95,7 @@ public class MultiTenantOptionsCache<
     {
         ArgumentNullException.ThrowIfNull(options);
         name ??= Microsoft.Extensions.Options.Options.DefaultName;
-        var tenantId = tenantContext.TenantInfo == null
-            ? string.Empty
-            : tenantContext.TenantInfo.Id.ToString() ?? string.Empty;
+        var tenantId = GetCurrentTenantId();
         var cache = map.GetOrAdd(tenantId, static _ => new OptionsCache<TOptions>());
 
         return cache.TryAdd(name, options);

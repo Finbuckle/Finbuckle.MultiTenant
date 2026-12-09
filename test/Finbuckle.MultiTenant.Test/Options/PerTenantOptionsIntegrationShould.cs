@@ -39,6 +39,23 @@ public class PerTenantOptionsIntegrationShould
     }
 
     [Fact]
+    public void ResolveOptionsWithoutAmbientTenantScope()
+    {
+        var services = new ServiceCollection();
+        services.AddMultiTenant<TenantInfo, string>();
+        services.Configure<TestOptions>(options => options.Value = "base");
+        services.ConfigurePerTenant<TestOptions, TenantInfo, string>((options, tenant) =>
+            options.Value += $":{tenant.Id}");
+        services.PostConfigurePerTenant<TestOptions, TenantInfo, string>((options, tenant) =>
+            options.Value += $":post-{tenant.Id}");
+
+        using var provider = services.BuildServiceProvider();
+
+        Assert.Equal("base", provider.GetRequiredService<IOptions<TestOptions>>().Value.Value);
+        Assert.Equal("base", provider.GetRequiredService<IOptionsMonitor<TestOptions>>().CurrentValue.Value);
+    }
+
+    [Fact]
     public void ConfigureNamedOptionsThroughOptionsBuilderDependencies()
     {
         var services = new ServiceCollection();

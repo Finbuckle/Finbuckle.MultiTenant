@@ -47,6 +47,20 @@ public class MultiTenantOptionsCacheShould
     }
 
     [Fact]
+    public void CacheOptionsAsNoTenantWithoutAmbientScope()
+    {
+        var context = new AmbientTenantContext<TenantInfo, string>();
+        var cache = new MultiTenantOptionsCache<TestOptions, string>(context);
+        var options = new TestOptions();
+
+        Assert.True(cache.TryAdd(null, options));
+        Assert.Same(options, cache.GetOrAdd(null, () => new TestOptions()));
+
+        SetNoTenant(context);
+        Assert.Same(options, cache.GetOrAdd(null, () => new TestOptions()));
+    }
+
+    [Fact]
     public void ThrowForNullConstructorParameterFactoryAndOptions()
     {
         var tenantContext = new AmbientTenantContext<TenantInfo,string>();

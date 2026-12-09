@@ -106,6 +106,18 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Gets the current tenant for configuring options, or the default when there is no ambient tenant scope.
+    /// </summary>
+    /// <remarks>
+    /// Options can be created outside any ambient tenant scope, for example when a singleton such as the
+    /// authentication scheme provider is built at startup. That is treated as no tenant rather than an error.
+    /// </remarks>
+    private static TTenantInfo? GetScopedTenantInfo<TTenantInfo, TId>(ITenantContext<TTenantInfo, TId> tenantContext)
+        where TTenantInfo : ITenantInfo<TId>
+        where TId : IEquatable<TId> =>
+        tenantContext is ITenantScopeProvider { HasScope: false } ? default : tenantContext.TenantInfo;
+
+    /// <summary>
     /// A unique key for the hidden keyed registration that holds a decorated service's original registration.
     /// </summary>
     private sealed class DecoratedServiceKey;
@@ -176,7 +188,7 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<ITenantContext<TTenantInfo, TId>>(),
                 (options, tenantContext) =>
                 {
-                    var tenantInfo = tenantContext.TenantInfo;
+                    var tenantInfo = GetScopedTenantInfo(tenantContext);
                     if (tenantInfo is not null)
                         configureOptions(options, tenantInfo);
                 }));
@@ -250,7 +262,7 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<ITenantContext<TTenantInfo, TId>>(),
                 (options, tenantContext) =>
                 {
-                    var tenantInfo = tenantContext.TenantInfo;
+                    var tenantInfo = GetScopedTenantInfo(tenantContext);
                     if (tenantInfo is not null)
                         configureOptions(options, tenantInfo);
                 }));
