@@ -1,4 +1,5 @@
 using Finbuckle.MultiTenant.Abstractions;
+using Finbuckle.MultiTenant.Extensions;
 using Xunit;
 
 namespace Finbuckle.MultiTenant.Test;
@@ -12,6 +13,26 @@ public class AmbientTenantContextShould
 
         Assert.Throws<MultiTenantException>(() => _ = context.TenantInfo);
         Assert.Throws<MultiTenantException>(() => context.TenantInfo = new TenantInfo { Id = "1", Identifier = "1" });
+    }
+
+    [Fact]
+    public async Task GetTenantInfoOrDefaultOutsideAndInsideScope()
+    {
+        var context = new AmbientTenantContext<TenantInfo, string>();
+        var tenant = new TenantInfo { Id = "1", Identifier = "1" };
+
+        await Task.Run(() =>
+        {
+            Assert.Null(context.GetTenantInfoOrDefault());
+            Assert.Null(((ITenantContext<string>)context).GetTenantInfoOrDefault());
+
+            context.BeginScope();
+            Assert.Null(context.GetTenantInfoOrDefault());
+
+            context.TenantInfo = tenant;
+            Assert.Same(tenant, context.GetTenantInfoOrDefault());
+            Assert.Same(tenant, ((ITenantContext<string>)context).GetTenantInfoOrDefault());
+        });
     }
 
     [Fact]

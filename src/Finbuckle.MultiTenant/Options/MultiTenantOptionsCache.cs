@@ -4,6 +4,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using Finbuckle.MultiTenant.Abstractions;
+using Finbuckle.MultiTenant.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Finbuckle.MultiTenant.Options;
@@ -37,13 +38,8 @@ public class MultiTenantOptionsCache<
     /// Options can be created outside any ambient tenant scope, for example when a singleton such as the
     /// authentication scheme provider is built at startup. That is treated as no tenant rather than an error.
     /// </remarks>
-    private string GetCurrentTenantId()
-    {
-        if (tenantContext is ITenantScopeProvider { HasScope: false })
-            return string.Empty;
-
-        return tenantContext.TenantInfo?.Id.ToString() ?? string.Empty;
-    }
+    private string GetCurrentTenantId() =>
+        tenantContext.GetTenantInfoOrDefault()?.Id.ToString() ?? string.Empty;
 
     /// <summary>
     /// Clears all cached options for the current tenant.

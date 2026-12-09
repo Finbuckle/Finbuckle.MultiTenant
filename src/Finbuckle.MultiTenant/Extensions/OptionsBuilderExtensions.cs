@@ -37,7 +37,7 @@ public static class OptionsBuilderExtensions
                 sp.GetRequiredService<ITenantContext<TTenantInfo, TId>>(),
                 (options, tenantContext) =>
                 {
-                    var tenantInfo = ServiceCollectionExtensions.GetScopedTenantInfo(tenantContext);
+                    var tenantInfo = tenantContext.GetTenantInfoOrDefault();
                     if (tenantInfo is not null)
                         configureOptions(options, tenantInfo);
                 }));
@@ -73,7 +73,7 @@ public static class OptionsBuilderExtensions
                 sp.GetRequiredService<ITenantContext<TTenantInfo, TId>>(),
                 (options, dep, tenantContext) =>
                 {
-                    var tenantInfo = ServiceCollectionExtensions.GetScopedTenantInfo(tenantContext);
+                    var tenantInfo = tenantContext.GetTenantInfoOrDefault();
                     if (tenantInfo is not null)
                         configureOptions(options, dep, tenantInfo);
                 }));
@@ -112,7 +112,7 @@ public static class OptionsBuilderExtensions
                 sp.GetRequiredService<ITenantContext<TTenantInfo, TId>>(),
                 (options, dep1, dep2, tenantContext) =>
                 {
-                    var tenantInfo = ServiceCollectionExtensions.GetScopedTenantInfo(tenantContext);
+                    var tenantInfo = tenantContext.GetTenantInfoOrDefault();
                     if (tenantInfo is not null)
                         configureOptions(options, dep1, dep2, tenantInfo);
                 }));
@@ -156,7 +156,7 @@ public static class OptionsBuilderExtensions
                 sp.GetRequiredService<ITenantContext<TTenantInfo, TId>>(),
                 (options, dep1, dep2, dep3, tenantContext) =>
                 {
-                    var tenantInfo = ServiceCollectionExtensions.GetScopedTenantInfo(tenantContext);
+                    var tenantInfo = tenantContext.GetTenantInfoOrDefault();
                     if (tenantInfo is not null)
                         configureOptions(options, dep1, dep2, dep3, tenantInfo);
                 }));
@@ -202,7 +202,7 @@ public static class OptionsBuilderExtensions
                 sp.GetRequiredService<ITenantContext<TTenantInfo, TId>>(),
                 (options, dep1, dep2, dep3, dep4, tenantContext) =>
                 {
-                    var tenantInfo = ServiceCollectionExtensions.GetScopedTenantInfo(tenantContext);
+                    var tenantInfo = tenantContext.GetTenantInfoOrDefault();
                     if (tenantInfo is not null)
                         configureOptions(options, dep1, dep2, dep3, dep4, tenantInfo);
                 }));
@@ -236,7 +236,7 @@ public static class OptionsBuilderExtensions
                 sp.GetRequiredService<ITenantContext<TTenantInfo, TId>>(),
                 (options, tenantContext) =>
                 {
-                    var tenantInfo = ServiceCollectionExtensions.GetScopedTenantInfo(tenantContext);
+                    var tenantInfo = tenantContext.GetTenantInfoOrDefault();
                     if (tenantInfo is not null)
                         configureOptions(options, tenantInfo);
                 }));
@@ -272,7 +272,7 @@ public static class OptionsBuilderExtensions
                 sp.GetRequiredService<ITenantContext<TTenantInfo, TId>>(),
                 (options, dep, tenantContext) =>
                 {
-                    var tenantInfo = ServiceCollectionExtensions.GetScopedTenantInfo(tenantContext);
+                    var tenantInfo = tenantContext.GetTenantInfoOrDefault();
                     if (tenantInfo is not null)
                         configureOptions(options, dep, tenantInfo);
                 }));
@@ -311,7 +311,7 @@ public static class OptionsBuilderExtensions
                 sp.GetRequiredService<ITenantContext<TTenantInfo, TId>>(),
                 (options, dep1, dep2, tenantContext) =>
                 {
-                    var tenantInfo = ServiceCollectionExtensions.GetScopedTenantInfo(tenantContext);
+                    var tenantInfo = tenantContext.GetTenantInfoOrDefault();
                     if (tenantInfo is not null)
                         configureOptions(options, dep1, dep2, tenantInfo);
                 }));
@@ -354,7 +354,7 @@ public static class OptionsBuilderExtensions
                 sp.GetRequiredService<ITenantContext<TTenantInfo, TId>>(),
                 (options, dep1, dep2, dep3, tenantContext) =>
                 {
-                    var tenantInfo = ServiceCollectionExtensions.GetScopedTenantInfo(tenantContext);
+                    var tenantInfo = tenantContext.GetTenantInfoOrDefault();
                     if (tenantInfo is not null)
                         configureOptions(options, dep1, dep2, dep3, tenantInfo);
                 }));
@@ -400,7 +400,7 @@ public static class OptionsBuilderExtensions
                 sp.GetRequiredService<ITenantContext<TTenantInfo, TId>>(),
                 (options, dep1, dep2, dep3, dep4, tenantContext) =>
                 {
-                    var tenantInfo = ServiceCollectionExtensions.GetScopedTenantInfo(tenantContext);
+                    var tenantInfo = tenantContext.GetTenantInfoOrDefault();
                     if (tenantInfo is not null)
                         configureOptions(options, dep1, dep2, dep3, dep4, tenantInfo);
                 }));
