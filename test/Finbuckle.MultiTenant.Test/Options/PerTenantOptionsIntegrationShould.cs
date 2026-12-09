@@ -50,9 +50,14 @@ public class PerTenantOptionsIntegrationShould
             options.Value += $":post-{tenant.Id}");
 
         using var provider = services.BuildServiceProvider();
+        var monitor = provider.GetRequiredService<IOptionsMonitor<TestOptions>>();
 
         Assert.Equal("base", provider.GetRequiredService<IOptions<TestOptions>>().Value.Value);
-        Assert.Equal("base", provider.GetRequiredService<IOptionsMonitor<TestOptions>>().CurrentValue.Value);
+        Assert.Equal("base", monitor.CurrentValue.Value);
+
+        // Options cached outside a scope must not be served to a tenant.
+        SetTenant(provider, "tenant-1");
+        Assert.Equal("base:tenant-1:post-tenant-1", monitor.CurrentValue.Value);
     }
 
     [Fact]
@@ -60,21 +65,37 @@ public class PerTenantOptionsIntegrationShould
     {
         var services = new ServiceCollection();
         services.AddMultiTenant<TenantInfo, string>();
-        services.AddSingleton(new TestDependency("dependency"));
+        services.AddSingleton(new TestDependency("d"));
         services.AddOptions<TestOptions>()
             .Configure(options => options.Value = "base")
             .ConfigurePerTenant<TestOptions, TenantInfo, string>((options, tenant) =>
-                options.Value += $":{tenant.Id}")
-            .ConfigurePerTenant<TestOptions, TestDependency, TenantInfo, string>((options, dependency, tenant) =>
-                options.Value += $":{dependency.Value}-{tenant.Id}")
+                options.Value += $":c0-{tenant.Id}")
+            .ConfigurePerTenant<TestOptions, TestDependency, TenantInfo, string>((options, _, tenant) =>
+                options.Value += $":c1-{tenant.Id}")
+            .ConfigurePerTenant<TestOptions, TestDependency, TestDependency, TenantInfo, string>(
+                (options, _, _, tenant) => options.Value += $":c2-{tenant.Id}")
+            .ConfigurePerTenant<TestOptions, TestDependency, TestDependency, TestDependency, TenantInfo, string>(
+                (options, _, _, _, tenant) => options.Value += $":c3-{tenant.Id}")
+            .ConfigurePerTenant<TestOptions, TestDependency, TestDependency, TestDependency, TestDependency, TenantInfo,
+                string>((options, _, _, _, _, tenant) => options.Value += $":c4-{tenant.Id}")
             .PostConfigurePerTenant<TestOptions, TenantInfo, string>((options, tenant) =>
-                options.Value += $":post-{tenant.Id}")
-            .PostConfigurePerTenant<TestOptions, TestDependency, TenantInfo, string>((options, dependency, tenant) =>
-                options.Value += $":post-{dependency.Value}-{tenant.Id}");
+                options.Value += $":p0-{tenant.Id}")
+            .PostConfigurePerTenant<TestOptions, TestDependency, TenantInfo, string>((options, _, tenant) =>
+                options.Value += $":p1-{tenant.Id}")
+            .PostConfigurePerTenant<TestOptions, TestDependency, TestDependency, TenantInfo, string>(
+                (options, _, _, tenant) => options.Value += $":p2-{tenant.Id}")
+            .PostConfigurePerTenant<TestOptions, TestDependency, TestDependency, TestDependency, TenantInfo, string>(
+                (options, _, _, _, tenant) => options.Value += $":p3-{tenant.Id}")
+            .PostConfigurePerTenant<TestOptions, TestDependency, TestDependency, TestDependency, TestDependency,
+                TenantInfo, string>((options, _, _, _, _, tenant) => options.Value += $":p4-{tenant.Id}");
 
         using var provider = services.BuildServiceProvider();
+        var monitor = provider.GetRequiredService<IOptionsMonitor<TestOptions>>();
 
-        Assert.Equal("base", provider.GetRequiredService<IOptions<TestOptions>>().Value.Value);
+        Assert.Equal("base", monitor.CurrentValue.Value);
+
+        SetTenant(provider, "t1");
+        Assert.Equal("base:c0-t1:c1-t1:c2-t1:c3-t1:c4-t1:p0-t1:p1-t1:p2-t1:p3-t1:p4-t1", monitor.CurrentValue.Value);
     }
 
     [Fact]

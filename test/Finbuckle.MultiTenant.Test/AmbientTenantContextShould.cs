@@ -16,23 +16,41 @@ public class AmbientTenantContextShould
     }
 
     [Fact]
-    public async Task GetTenantInfoOrDefaultOutsideAndInsideScope()
+    public void GetTenantInfoOrDefaultOutsideAndInsideScope()
     {
         var context = new AmbientTenantContext<TenantInfo, string>();
         var tenant = new TenantInfo { Id = "1", Identifier = "1" };
 
-        await Task.Run(() =>
+        Assert.Null(context.GetTenantInfoOrDefault());
+        Assert.Null(((ITenantContext<string>)context).GetTenantInfoOrDefault());
+
+        context.BeginScope();
+        Assert.Null(context.GetTenantInfoOrDefault());
+
+        context.TenantInfo = tenant;
+        Assert.Same(tenant, context.GetTenantInfoOrDefault());
+        Assert.Same(tenant, ((ITenantContext<string>)context).GetTenantInfoOrDefault());
+    }
+
+    [Fact]
+    public void GetTenantInfoOrDefaultReadsTenantInfoFromNonScopedContext()
+    {
+        var tenant = new TenantInfo { Id = "1", Identifier = "1" };
+        var context = new FixedTenantContext { TenantInfo = tenant };
+
+        Assert.Same(tenant, context.GetTenantInfoOrDefault());
+        Assert.Same(tenant, ((ITenantContext<string>)context).GetTenantInfoOrDefault());
+    }
+
+    private sealed class FixedTenantContext : ITenantContext<TenantInfo, string>
+    {
+        public TenantInfo? TenantInfo { get; set; }
+
+        ITenantInfo<string>? ITenantContext<string>.TenantInfo
         {
-            Assert.Null(context.GetTenantInfoOrDefault());
-            Assert.Null(((ITenantContext<string>)context).GetTenantInfoOrDefault());
-
-            context.BeginScope();
-            Assert.Null(context.GetTenantInfoOrDefault());
-
-            context.TenantInfo = tenant;
-            Assert.Same(tenant, context.GetTenantInfoOrDefault());
-            Assert.Same(tenant, ((ITenantContext<string>)context).GetTenantInfoOrDefault());
-        });
+            get => TenantInfo;
+            set => TenantInfo = (TenantInfo?)value;
+        }
     }
 
     [Fact]
