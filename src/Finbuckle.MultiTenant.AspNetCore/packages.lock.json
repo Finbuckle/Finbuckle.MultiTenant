@@ -4,9 +4,9 @@
     "net11.0": {
       "Microsoft.AspNetCore.Authentication.OpenIdConnect": {
         "type": "Direct",
-        "requested": "[11.0.0, )",
-        "resolved": "11.0.0",
-        "contentHash": "fXRbqkMfaylLtMpEh4ZQQDE9IZtHcf9hXRbScll7MRECpfE1l85kcd/YrVV/WcHJyDqCw/MiU7Mzh7uKrcSX4w==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "vhIri2pdXuTsNlhREWD29VEj2SxrIzpDqV2dmoLbCfoqJlYxXVvOoreot5iTdx4z6VzpgGwPrKRS/UrVOQIsOA==",
         "dependencies": {
           "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.19.2"
         }
@@ -75,7 +75,7 @@
       "finbuckle.multitenant": {
         "type": "Project",
         "dependencies": {
-          "Finbuckle.MultiTenant.Abstractions": "[10.1.2, )"
+          "Finbuckle.MultiTenant.Abstractions": "[11.0.0, )"
         }
       },
       "finbuckle.multitenant.abstractions": {
