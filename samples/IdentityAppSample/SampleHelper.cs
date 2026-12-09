@@ -30,7 +30,9 @@ public abstract class SampleHelper
     /// </summary>
     public static void SeedIdentity(WebApplication app)
     {
-        var tenantManager = app.Services.GetRequiredService<TenantManager<AppTenantInfo, string>>();
+        // TenantManager is a scoped service, so resolve it from a scope rather than the root provider.
+        using var managerScope = app.Services.CreateScope();
+        var tenantManager = managerScope.ServiceProvider.GetRequiredService<TenantManager<AppTenantInfo, string>>();
 
         foreach (var tenant in tenantManager.GetAllAsync().Result)
         {
