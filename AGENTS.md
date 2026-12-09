@@ -115,6 +115,7 @@ Run the narrowest relevant tests while iterating, then run `dotnet test` or the 
 - Before each commit, inspect `git diff`, stage only the files belonging to that intent, then run `git diff --cached --check` and the narrowest relevant tests. Do not stage `bin/`, `obj/`, `TestResults/`, coverage reports, or package output.
 - Preserve any pre-existing user changes in the worktree. Do not amend, reorder, squash, or rewrite commits outside the current task without explicit user direction.
 - Rewriting local branch history to improve commit messages or split commits requires explicit user direction. After a rewrite, verify `git log <base>..HEAD`, remove temporary rewrite refs, and clearly report that a force-push is required if the branch was previously published.
+- After a pull request is merged into the latest major version branch (for example, `11.x`), ask the user whether they want to fast-forward `main` to it. Do not fast-forward `main` without their approval.
 
 ## Agent Workflow
 

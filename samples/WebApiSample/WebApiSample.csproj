@@ -9,7 +9,7 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
         <PackageReference Include="Microsoft.OpenApi" Version="3.11.1" />
-        <ProjectReference Include="..\..\src\Finbuckle.MultiTenant.AspNetCore\Finbuckle.MultiTenant.AspNetCore.csproj" />
+        <PackageReference Include="Finbuckle.MultiTenant.AspNetCore" Version="11.0.0" />
     </ItemGroup>
     
 </Project>

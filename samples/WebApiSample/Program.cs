@@ -10,7 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
-// Configure MultiTenant to use our AppTenantInfo class with the route strategy and in-memory store.
+// Configure MultiTenant to use our AppTenantInfo class with the base path strategy and in-memory store.
 var tenantList = SampleHelper.BuildTenantList();
 builder.Services.AddMultiTenant<AppTenantInfo,Guid>()
     .WithBasePathStrategy()
@@ -47,9 +47,11 @@ var summaries = new Dictionary<string, string[]>
 // Return weather with the summaries in the tenant's preferred language.
 app.MapGet("/{__tenant__}/weatherforecast", (string __tenant__, HttpContext http) =>
 {
-    // Note: __tenant__ parameter isn't used but required for OpenAPI to work properly.
+    // Note: the __tenant__ route parameter isn't used here, but the route needs it. Routing matches the full path,
+    // including the tenant segment, before the base path strategy moves that segment into the path base.
+    // It also documents the tenant segment in the OpenAPI document.
     
-    // Get the MultiTenantContext instance.
+    // Get the current tenant.
     var tenant = http.GetTenantInfo<AppTenantInfo, Guid>();
     
     // Set language to the tenant's preferred or default to english.
