@@ -112,7 +112,7 @@ public static class ServiceCollectionExtensions
     /// Options can be created outside any ambient tenant scope, for example when a singleton such as the
     /// authentication scheme provider is built at startup. That is treated as no tenant rather than an error.
     /// </remarks>
-    private static TTenantInfo? GetScopedTenantInfo<TTenantInfo, TId>(ITenantContext<TTenantInfo, TId> tenantContext)
+    internal static TTenantInfo? GetScopedTenantInfo<TTenantInfo, TId>(ITenantContext<TTenantInfo, TId> tenantContext)
         where TTenantInfo : ITenantInfo<TId>
         where TId : IEquatable<TId> =>
         tenantContext is ITenantScopeProvider { HasScope: false } ? default : tenantContext.TenantInfo;
