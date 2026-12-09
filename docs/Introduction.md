@@ -90,6 +90,19 @@ gh attestation verify ~/.nuget/packages/finbuckle.multitenant/<version>/lib/net1
   --signer-workflow Finbuckle/Finbuckle.MultiTenant/.github/workflows/nuget-push-public.yml
 ```
 
+### Check an assembly's Authenticode signature
+
+The library assemblies are also Authenticode-signed with Azure Artifact Signing before they're packaged. Assemblies in
+packages released before signing was added aren't signed. On Windows, check the signature with PowerShell:
+
+```powershell
+Get-AuthenticodeSignature "$env:userprofile\.nuget\packages\finbuckle.multitenant\<version>\lib\net11.0\Finbuckle.MultiTenant.dll" |
+  Format-List Status, SignerCertificate
+```
+
+A `Status` of `Valid` means the assembly is unchanged since it was signed. The signature is part of the assembly that's
+attested, so the attestation above still verifies a signed assembly.
+
 ### Verify a package
 
 Download the package from NuGet.org, remove `.signature.p7s` from a copy, then verify the copy:

@@ -12,11 +12,11 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-  attestations: write
 
+# The assemblies are signed with Azure Artifact Signing, which needs Windows for Authenticode. The build, packing and
+# publishing run on Linux; only the assemblies go to the signing job, and only the signing job can reach Azure.
 jobs:
-  build-test-prep-deploy:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.2.0
@@ -25,9 +25,137 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 11
+      - name: Build and test
+        run: dotnet test -c Release -p:ContinuousIntegrationBuild=true
+      # The publish job packs this build's output with --no-build once the assemblies are signed.
+      - name: Upload build output
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-output
+          path: |
+            src/*/bin/Release/
+            src/*/obj/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+      - name: Upload assemblies to sign
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-assemblies
+          path: |
+            src/Finbuckle.MultiTenant.Abstractions/bin/Release/net11.0/Finbuckle.MultiTenant.Abstractions.dll
+            src/Finbuckle.MultiTenant/bin/Release/net11.0/Finbuckle.MultiTenant.dll
+            src/Finbuckle.MultiTenant.AspNetCore/bin/Release/net11.0/Finbuckle.MultiTenant.AspNetCore.dll
+            src/Finbuckle.MultiTenant.EntityFrameworkCore/bin/Release/net11.0/Finbuckle.MultiTenant.EntityFrameworkCore.dll
+            src/Finbuckle.MultiTenant.Identity.EntityFrameworkCore/bin/Release/net11.0/Finbuckle.MultiTenant.Identity.EntityFrameworkCore.dll
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: build
+    runs-on: windows-latest
+    # The Azure federated credential trusts this environment.
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download assemblies to sign
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-assemblies
+          path: assemblies
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11
+      - name: Install Sign CLI
+        run: dotnet tool install --tool-path . sign --version 1.1.5
+      - name: Azure login
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: Sign assemblies
+        shell: pwsh
+        env:
+          SIGNING_ENDPOINT: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          SIGNING_ACCOUNT: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          SIGNING_PROFILE: ${{ vars.ARTIFACT_SIGNING_CERTIFICATE_PROFILE }}
+        run: >
+          ./sign code artifact-signing '**/*.dll'
+          --base-directory "${{ github.workspace }}/assemblies"
+          --artifact-signing-endpoint "$env:SIGNING_ENDPOINT"
+          --artifact-signing-account "$env:SIGNING_ACCOUNT"
+          --artifact-signing-certificate-profile "$env:SIGNING_PROFILE"
+          --azure-credential-type azure-cli
+          --description "Finbuckle.MultiTenant"
+          --description-url "https://github.com/Finbuckle/Finbuckle.MultiTenant"
+      - name: Check signatures
+        shell: pwsh
+        run: |
+          $assemblies = Get-ChildItem -Path assemblies -Recurse -Filter *.dll
+          if ($assemblies.Count -ne 5) { throw "Expected 5 assemblies, found $($assemblies.Count)." }
+          foreach ($assembly in $assemblies) {
+            $signature = Get-AuthenticodeSignature -FilePath $assembly.FullName
+            if ($signature.Status -ne 'Valid') { throw "$($assembly.Name) is not validly signed: $($signature.Status)" }
+            Write-Output "$($assembly.Name): $($signature.SignerCertificate.Subject)"
+          }
+      - name: Upload signed assemblies
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-assemblies
+          path: assemblies/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: sign
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # For the attestations and the NuGet.org trusted publishing login.
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v6.2.0
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11
+      - name: Download build output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-output
+          path: src
+      - name: Download signed assemblies
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-assemblies
+          path: signed
+      # Restore after downloading, so the NuGet package folder is filled and the restore outputs match this runner.
+      - name: Restore
+        run: dotnet restore -p:ContinuousIntegrationBuild=true
       - name: Create the package
-        run: dotnet test -c Release -p:ContinuousIntegrationBuild=true && dotnet pack --no-build -c Release --output nupkgs
-      # Attest the packages as built, before NuGet.org adds its repository signature (.signature.p7s), and the
+        run: |
+          cp -R signed/. src/
+          dotnet pack --no-build -c Release --output nupkgs
+      - name: Check the packages contain the signed assemblies
+        run: |
+          set -euo pipefail
+          for project in Finbuckle.MultiTenant.Abstractions Finbuckle.MultiTenant Finbuckle.MultiTenant.AspNetCore \
+            Finbuckle.MultiTenant.EntityFrameworkCore Finbuckle.MultiTenant.Identity.EntityFrameworkCore; do
+            signed="signed/$project/bin/Release/net11.0/$project.dll"
+            packages=(nupkgs/"$project".[0-9]*.nupkg)
+            packed=$(unzip -p "${packages[0]}" "lib/net11.0/$project.dll" | sha256sum | cut -d' ' -f1)
+            if [ "$packed" != "$(sha256sum "$signed" | cut -d' ' -f1)" ]; then
+              echo "${packages[0]} does not contain the signed $project.dll" >&2
+              exit 1
+            fi
+            echo "${packages[0]} contains the signed $project.dll"
+          done
+      # Attest the packages as built, before NuGet.org adds its repository signature (.signature.p7s), and the signed
       # assemblies they contain, which the signature doesn't change. See docs/Introduction.md for verification.
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
@@ -35,11 +163,7 @@ jobs:
           subject-path: |
             nupkgs/*.nupkg
             nupkgs/*.snupkg
-            src/Finbuckle.MultiTenant.Abstractions/bin/Release/net11.0/Finbuckle.MultiTenant.Abstractions.dll
-            src/Finbuckle.MultiTenant/bin/Release/net11.0/Finbuckle.MultiTenant.dll
-            src/Finbuckle.MultiTenant.AspNetCore/bin/Release/net11.0/Finbuckle.MultiTenant.AspNetCore.dll
-            src/Finbuckle.MultiTenant.EntityFrameworkCore/bin/Release/net11.0/Finbuckle.MultiTenant.EntityFrameworkCore.dll
-            src/Finbuckle.MultiTenant.Identity.EntityFrameworkCore/bin/Release/net11.0/Finbuckle.MultiTenant.Identity.EntityFrameworkCore.dll
+            signed/*/bin/Release/net11.0/Finbuckle.MultiTenant*.dll
       - name: NuGet login
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         id: nuget-login
@@ -49,9 +173,10 @@ jobs:
         env:
           NUGET_KEY: ${{steps.nuget-login.outputs.NUGET_API_KEY}}
         run: dotnet nuget push nupkgs/*.nupkg -k $NUGET_KEY -s https://api.nuget.org/v3/index.json --skip-duplicate
+
   # Publish the docs only after the packages they describe are on NuGet.org.
   copy-docs:
-    needs: build-test-prep-deploy
+    needs: publish
     uses: ./.github/workflows/copy-docs.yml
     with:
       tag: ${{ github.event.release.tag_name || inputs.tag }}
