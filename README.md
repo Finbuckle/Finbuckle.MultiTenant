@@ -1,4 +1,4 @@
-# ![Finbuckle Logo](https://www.finbuckle.com/images/finbuckle-32x32-gh.png) MultiTenant <span class="_version">10.2.0</span>
+# ![Finbuckle Logo](https://www.finbuckle.com/images/finbuckle-32x32-gh.png) MultiTenant <span class="_version">10.2.1</span>
 
 MultiTenant is an open source multi-tenancy library for modern .NET created and maintained by [Finbuckle LLC](https://www.finbuckle.com).
 It enables tenant resolution, per-tenant app behavior, and per-tenant data isolation.
@@ -16,7 +16,7 @@ In general, you should target the version of MultiTenant that matches your .NET 
 
 Table of Contents
 
-1. [What's New in v<span class="_version">10.2.0</span>](#whats-new)
+1. [What's New in v<span class="_version">10.2.1</span>](#whats-new)
 2. [Sponsorship](#sponsorship)
 3. [Quick Start](#quick-start)
 4. [Documentation](#documentation)
@@ -29,23 +29,16 @@ Table of Contents
 11. [Building from Source](#building-from-source)
 12. [Running Unit Tests](#running-unit-tests)
 
-## <a name="whats-new"></a> What's New in v<span class="_version">10.2.0</span>
+## <a name="whats-new"></a> What's New in v<span class="_version">10.2.1</span>
 
-> This section only lists release update details specific to v<span class="_version">10.2.0</span>. See
+> This section only lists release update details specific to v<span class="_version">10.2.1</span>. See
 > the [changelog file](CHANGELOG.md) for all release update details.
 <!--_release-notes-->
-### Features
-
-#### finbuckle
-
-* support constructor-only tenant info in EchoStore and ConfigurationStore ([#1205](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1205) by [@fdcastel](https://github.com/fdcastel)) ([1217d16](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/1217d168198a4261c54f2962eecc1b59c9cef9b8))
-
-
 ### Bug Fixes
 
 #### deps
 
-* update source dependencies ([#1225](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1225) by [@github-actions[bot]](https://github.com/github-actions[bot])) ([c25b301](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/c25b301a84bf0351159be40b4c78fa05ba4ce042))
+* update dependencies for 10.x ([#1255](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1255) by [@finbuckle-automation[bot]](https://github.com/finbuckle-automation[bot])) ([5822d69](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/5822d69019211f1ed2592f92f929d954fef791c7))
 
 
 

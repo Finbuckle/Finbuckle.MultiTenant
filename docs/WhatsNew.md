@@ -1,22 +1,15 @@
-# What's New in v<span class="_version">10.2.0</span>
+# What's New in v<span class="_version">10.2.1</span>
 
-> This page only lists release update details specific to v<span class="_version">10.2.0</span>. [Release update details for all releases are shown in the history page.](History)
+> This page only lists release update details specific to v<span class="_version">10.2.1</span>. [Release update details for all releases are shown in the history page.](History)
 
 <!--_release-notes-->
-## [10.2.0](https://github.com/Finbuckle/Finbuckle.MultiTenant/compare/v10.1.6...v10.2.0) (2026-11-12)
-
-### Features
-
-#### finbuckle
-
-* support constructor-only tenant info in EchoStore and ConfigurationStore ([#1205](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1205) by [@fdcastel](https://github.com/fdcastel)) ([1217d16](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/1217d168198a4261c54f2962eecc1b59c9cef9b8))
-
+## [10.2.1](https://github.com/Finbuckle/Finbuckle.MultiTenant/compare/v10.2.0...v10.2.1) (2026-12-09)
 
 ### Bug Fixes
 
 #### deps
 
-* update source dependencies ([#1225](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1225) by [@github-actions[bot]](https://github.com/github-actions[bot])) ([c25b301](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/c25b301a84bf0351159be40b4c78fa05ba4ce042))
+* update dependencies for 10.x ([#1255](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1255) by [@finbuckle-automation[bot]](https://github.com/finbuckle-automation[bot])) ([5822d69](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/5822d69019211f1ed2592f92f929d954fef791c7))
 
 
 

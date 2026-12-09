@@ -1,3 +1,12 @@
+## [10.2.1](https://github.com/Finbuckle/Finbuckle.MultiTenant/compare/v10.2.0...v10.2.1) (2026-12-09)
+
+### Bug Fixes
+
+#### deps
+
+* update dependencies for 10.x ([#1255](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1255) by [@finbuckle-automation[bot]](https://github.com/finbuckle-automation[bot])) ([5822d69](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/5822d69019211f1ed2592f92f929d954fef791c7))
+
+
 ## [10.2.0](https://github.com/Finbuckle/Finbuckle.MultiTenant/compare/v10.1.6...v10.2.0) (2026-11-12)
 
 ### Features
