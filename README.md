@@ -1,4 +1,4 @@
-# ![Finbuckle Logo](https://www.finbuckle.com/images/finbuckle-32x32-gh.png) MultiTenant <span class="_version">11.0.1</span>
+# ![Finbuckle Logo](https://www.finbuckle.com/images/finbuckle-32x32-gh.png) MultiTenant <span class="_version">11.0.2</span>
 
 MultiTenant is an open source multi-tenancy library for modern .NET created and maintained by [Finbuckle LLC](https://www.finbuckle.com).
 It enables tenant resolution, per-tenant app behavior, and per-tenant data isolation.
@@ -18,7 +18,7 @@ In general, you should target the version of MultiTenant that matches your .NET 
 
 Table of Contents
 
-1. [What's New in v<span class="_version">11.0.1</span>](#whats-new)
+1. [What's New in v<span class="_version">11.0.2</span>](#whats-new)
 2. [Open Source Support](#open-source-support)
 3. [Quick Start](#quick-start)
 4. [Documentation](#documentation)
@@ -31,20 +31,29 @@ Table of Contents
 11. [Building from Source](#building-from-source)
 12. [Running Unit Tests](#running-unit-tests)
 
-## <a name="whats-new"></a> What's New in v<span class="_version">11.0.1</span>
+## <a name="whats-new"></a> What's New in v<span class="_version">11.0.2</span>
 
-> This section only lists release update details specific to v<span class="_version">11.0.1</span>. See
+> This section only lists release update details specific to v<span class="_version">11.0.2</span>. See
 > the [changelog file](CHANGELOG.md) for all release update details.
 <!--_release-notes-->
 ### Bug Fixes
 
-#### deps
+#### efcore
 
-* update dependencies for main ([#1254](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1254) by [@finbuckle-automation[bot]](https://github.com/finbuckle-automation[bot])) ([9bf0a34](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/9bf0a34759599e88aed6bee0898dd4169bcd0cc4))
+* build AddMultiTenantDbContext options per scope ([#1266](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1266) by [@AndrewTriesToCode](https://github.com/AndrewTriesToCode)) ([2417194](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/24171947615c95e1bcc5d29067d51505b4b86a3a))
+* resolve multi-tenant DbContexts outside an ambient tenant scope ([#1266](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1266) by [@AndrewTriesToCode](https://github.com/AndrewTriesToCode)) ([93c0172](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/93c01727aee2a1c24f8745e058549f34f0315fb0))
 
 #### finbuckle
 
-* report FBMT0001 as an error in Release builds ([9f16697](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/9f166979f4a5d2922e2675535317378af9b8153a))
+* resolve OptionsBuilder per-tenant options outside a scope ([#1266](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1266) by [@AndrewTriesToCode](https://github.com/AndrewTriesToCode)) ([439c076](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/439c076ea9d47f902dbd0a06c19c14284e0a7eb1))
+* resolve per-tenant options outside an ambient tenant scope ([#1266](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1266) by [@AndrewTriesToCode](https://github.com/AndrewTriesToCode)) ([5b2ed04](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/5b2ed04a2d526678cd917185e94b54687e046184))
+
+
+### Refactoring
+
+#### finbuckle
+
+* share the scope-aware tenant lookup for per-tenant options ([#1266](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1266) by [@AndrewTriesToCode](https://github.com/AndrewTriesToCode)) ([5cf0909](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/5cf09096e8dff3e41ed0163c1c9489c90db68fe0))
 
 
 
