@@ -42,6 +42,10 @@ Table of Contents
 
 * update dependencies for main ([#1254](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1254) by [@finbuckle-automation[bot]](https://github.com/finbuckle-automation[bot])) ([9bf0a34](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/9bf0a34759599e88aed6bee0898dd4169bcd0cc4))
 
+#### finbuckle
+
+* report FBMT0001 as an error in Release builds ([9f16697](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/9f166979f4a5d2922e2675535317378af9b8153a))
+
 
 
 <!--_release-notes-->
