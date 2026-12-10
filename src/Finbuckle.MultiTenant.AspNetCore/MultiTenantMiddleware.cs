@@ -17,6 +17,8 @@ public class MultiTenantMiddleware<TId> where TId : IEquatable<TId>
     private readonly RequestDelegate next;
     private readonly BypassWhenOptions bypassOptions;
     private readonly ShortCircuitWhenOptions<TId> shortCircuitWhenOptions;
+    private readonly PathString? redirectToPath;
+    private readonly string? redirectToAuthority;
 
     /// <summary>
     /// Initializes a new instance of MultiTenantMiddleware.
@@ -31,6 +33,7 @@ public class MultiTenantMiddleware<TId> where TId : IEquatable<TId>
         this.next = next;
         this.bypassOptions = bypassOptions.Value;
         this.shortCircuitWhenOptions = shortCircuitWhenOptions.Value;
+        (redirectToPath, redirectToAuthority) = GetRedirectTarget(this.shortCircuitWhenOptions.RedirectTo);
     }
 
     /// <summary>
@@ -45,6 +48,10 @@ public class MultiTenantMiddleware<TId> where TId : IEquatable<TId>
     /// The ambient tenant scope is begun at the start of the request pipeline, which is configured by
     /// <c>AddHttpAmbientTenantScope</c>. If a tenant was already set earlier in the pipeline, tenant resolution is
     /// skipped and that tenant is kept.
+    /// <para>
+    /// A request for the configured <see cref="ShortCircuitWhenOptions{TId}.RedirectTo"/> target is never short
+    /// circuited, so that redirecting to a page that does not itself resolve a tenant cannot cause a redirect loop.
+    /// </para>
     /// </remarks>
     public async Task Invoke(HttpContext context, ITenantContext<TId> tenantContext, ITenantResolver<TId> tenantResolver, ITenantScopeProvider tenantScopeProvider)
     {
@@ -70,9 +77,40 @@ public class MultiTenantMiddleware<TId> where TId : IEquatable<TId>
             tenantContext.TenantInfo = resolvedTenantInfo;
         }
 
-        if (shortCircuitWhenOptions.Predicate is null || !shortCircuitWhenOptions.Predicate(tenantContext))
+        if (shortCircuitWhenOptions.Predicate is null || !shortCircuitWhenOptions.Predicate(tenantContext) ||
+            IsRedirectTarget(context.Request))
             await next(context);
         else if (shortCircuitWhenOptions.RedirectTo is not null)
             context.Response.Redirect(shortCircuitWhenOptions.RedirectTo.ToString());
+    }
+
+    private bool IsRedirectTarget(HttpRequest request)
+    {
+        if (redirectToPath is not { } targetPath)
+            return false;
+
+        if (redirectToAuthority is not null &&
+            !string.Equals(redirectToAuthority, request.Host.Value, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        // A root-relative redirect is resolved by the client against the host, not the app's path base.
+        return request.PathBase.Add(request.Path).Equals(targetPath, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static (PathString? Path, string? Authority) GetRedirectTarget(Uri? redirectTo)
+    {
+        if (redirectTo is null)
+            return (null, null);
+
+        if (redirectTo.IsAbsoluteUri)
+            return (PathString.FromUriComponent(redirectTo), redirectTo.Authority);
+
+        // Only a root-relative target can be matched; a path-relative one depends on the current request path.
+        var target = redirectTo.OriginalString;
+        var end = target.IndexOfAny(['?', '#']);
+        if (end >= 0)
+            target = target[..end];
+
+        return target.StartsWith('/') ? (PathString.FromUriComponent(target), null) : (null, null);
     }
 }
