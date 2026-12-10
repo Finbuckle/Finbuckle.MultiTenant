@@ -8,6 +8,8 @@
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
         <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
+        <!-- Raises the transitive Microsoft.IdentityModel.Tokens dependency past GHSA-jhxf-6qff-p2jg. -->
+        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
 
         <ProjectReference Include="../Finbuckle.MultiTenant/Finbuckle.MultiTenant.csproj" />
     </ItemGroup>
