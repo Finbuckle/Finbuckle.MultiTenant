@@ -1,4 +1,4 @@
-# ![Finbuckle Logo](https://www.finbuckle.com/images/finbuckle-32x32-gh.png) MultiTenant <span class="_version">10.2.1</span>
+# ![Finbuckle Logo](https://www.finbuckle.com/images/finbuckle-32x32-gh.png) MultiTenant <span class="_version">10.2.2</span>
 
 MultiTenant is an open source multi-tenancy library for modern .NET created and maintained by [Finbuckle LLC](https://www.finbuckle.com).
 It enables tenant resolution, per-tenant app behavior, and per-tenant data isolation.
@@ -16,7 +16,7 @@ In general, you should target the version of MultiTenant that matches your .NET 
 
 Table of Contents
 
-1. [What's New in v<span class="_version">10.2.1</span>](#whats-new)
+1. [What's New in v<span class="_version">10.2.2</span>](#whats-new)
 2. [Sponsorship](#sponsorship)
 3. [Quick Start](#quick-start)
 4. [Documentation](#documentation)
@@ -29,16 +29,16 @@ Table of Contents
 11. [Building from Source](#building-from-source)
 12. [Running Unit Tests](#running-unit-tests)
 
-## <a name="whats-new"></a> What's New in v<span class="_version">10.2.1</span>
+## <a name="whats-new"></a> What's New in v<span class="_version">10.2.2</span>
 
-> This section only lists release update details specific to v<span class="_version">10.2.1</span>. See
+> This section only lists release update details specific to v<span class="_version">10.2.2</span>. See
 > the [changelog file](CHANGELOG.md) for all release update details.
 <!--_release-notes-->
 ### Bug Fixes
 
-#### deps
+#### aspnetcore
 
-* update dependencies for 10.x ([#1255](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1255) by [@finbuckle-automation[bot]](https://github.com/finbuckle-automation[bot])) ([5822d69](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/5822d69019211f1ed2592f92f929d954fef791c7))
+* reference patched Microsoft.Bcl.Cryptography ([#1274](https://github.com/Finbuckle/Finbuckle.MultiTenant/issues/1274) by [@AndrewTriesToCode](https://github.com/AndrewTriesToCode)) ([c0e74e4](https://github.com/Finbuckle/Finbuckle.MultiTenant/commit/c0e74e4b4039c35b1394dd02130dd67f730bfca9))
 
 
 

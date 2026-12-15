@@ -76,7 +76,7 @@
       "finbuckle.multitenant": {
         "type": "Project",
         "dependencies": {
-          "Finbuckle.MultiTenant.Abstractions": "[10.2.1, )"
+          "Finbuckle.MultiTenant.Abstractions": "[10.2.2, )"
         }
       },
       "finbuckle.multitenant.abstractions": {
