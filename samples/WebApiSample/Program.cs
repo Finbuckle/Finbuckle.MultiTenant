@@ -1,7 +1,7 @@
 using Finbuckle.MultiTenant;
 using Finbuckle.MultiTenant.AspNetCore.Extensions;
 using Finbuckle.MultiTenant.Extensions;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http.HttpResults;
 using WebApiSample;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -45,19 +45,19 @@ var summaries = new Dictionary<string, string[]>
 };
 
 // Return weather with the summaries in the tenant's preferred language.
-app.MapGet("/{__tenant__}/weatherforecast", (string __tenant__, HttpContext http) =>
+app.MapGet("/{__tenant__}/weatherforecast", Results<Ok<WeatherForecast[]>, NotFound> (string __tenant__, HttpContext http) =>
 {
     // Note: the __tenant__ route parameter isn't used here, but the route needs it. Routing matches the full path,
     // including the tenant segment, before the base path strategy moves that segment into the path base.
     // It also documents the tenant segment in the OpenAPI document.
     
-    // Get the current tenant.
+    // Get the current tenant. Return 404 if the tenant segment didn't match a known tenant.
     var tenant = http.GetTenantInfo<AppTenantInfo, Guid>();
+    if (tenant is null)
+        return TypedResults.NotFound();
     
-    // Set language to the tenant's preferred or default to english.
-    var language = tenant?.PreferredLanguage ?? "en";
-    
-    var selectedSummaries = summaries[language];
+    // Use the summaries in the tenant's preferred language.
+    var selectedSummaries = summaries[tenant.PreferredLanguage];
     var forecast = Enumerable.Range(1, 5).Select(index =>
         new WeatherForecast
         (
@@ -66,7 +66,7 @@ app.MapGet("/{__tenant__}/weatherforecast", (string __tenant__, HttpContext http
             selectedSummaries[Random.Shared.Next(selectedSummaries.Length)]
         ))
         .ToArray();
-    return forecast;
+    return TypedResults.Ok(forecast);
 })
 .WithName("GetWeatherForecast");
 

@@ -74,7 +74,7 @@ else
             <strong>Per-Tenant Isolation</strong>: Identity uses a single SQLite database, but each tenant's users are completely isolated from other tenants.
         </li>
         <li>
-            <strong>Custom Tenant Info</strong>: Extends <code>TenantInfo</code> with the <code>ACustomProperty</code> property.
+            <strong>Custom Tenant Info</strong>: <code>AppTenantInfo</code> implements <code>ITenantInfo&lt;string&gt;</code> and adds a <code>Tier</code> property.
         </li>
         <li>
             <strong>Pre-populated Users</strong>: Each tenant includes sample users with the default password <strong>P@ssword1</strong>.
