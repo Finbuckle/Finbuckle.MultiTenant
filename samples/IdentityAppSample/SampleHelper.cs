@@ -28,28 +28,28 @@ public abstract class SampleHelper
     /// <summary>
     /// Set up the default tenant users for the sample.
     /// </summary>
-    public static void SeedIdentity(WebApplication app)
+    public static async Task SeedIdentityAsync(WebApplication app)
     {
         // TenantManager is a scoped service, so resolve it from a scope rather than the root provider.
-        using var managerScope = app.Services.CreateScope();
+        await using var managerScope = app.Services.CreateAsyncScope();
         var tenantManager = managerScope.ServiceProvider.GetRequiredService<TenantManager<AppTenantInfo, string>>();
 
-        foreach (var tenant in tenantManager.GetAllAsync().Result)
+        foreach (var tenant in await tenantManager.GetAllAsync())
         {
-            using var scope = app.Services.CreateScope();
-            using var db = MultiTenantDbContextExtensions.Create<AppIdentityDbContext, AppTenantInfo, string>(tenant, scope.ServiceProvider);
-            db.Database.EnsureCreated();
+            await using var scope = app.Services.CreateAsyncScope();
+            await using var db = MultiTenantDbContextExtensions.Create<AppIdentityDbContext, AppTenantInfo, string>(tenant, scope.ServiceProvider);
+            await db.Database.EnsureCreatedAsync();
             var userStore = new UserStore<IdentityUser>(db);
             
             using var userManager = ActivatorUtilities.CreateInstance<UserManager<IdentityUser>>(scope.ServiceProvider, userStore);
             
             foreach(var user in _tenantUsers[tenant.Identifier])
             {
-                var existingUser = userManager.FindByEmailAsync(user.Email!).Result;
+                var existingUser = await userManager.FindByEmailAsync(user.Email!);
                 if (existingUser == null)
                 {
                     user.EmailConfirmed = true;
-                    var result = userManager.CreateAsync(user, "P@ssword1").Result;
+                    var result = await userManager.CreateAsync(user, "P@ssword1");
                     if (!result.Succeeded)
                     {
                         throw new Exception($"Failed to create user {user.Email} for tenant {tenant.Identifier}: {string.Join(", ", result.Errors.Select(e => e.Description))}");

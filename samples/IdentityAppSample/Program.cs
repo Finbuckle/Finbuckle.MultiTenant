@@ -25,14 +25,6 @@ builder.Services.AddRazorPages().AddRazorPagesOptions(options =>
     options.Conventions.Add(new MultiTenantPageRouteModelConvention());
 });
 
-builder.Services.ConfigureApplicationCookie(options =>
-{
-    options.Events.OnValidatePrincipal = context =>
-    {
-        return Task.CompletedTask;
-    };
-});
-
 builder.Services.AddMultiTenant<AppTenantInfo, string>()
     .WithRouteStrategy()
     .WithConfigurationStore()
@@ -70,6 +62,6 @@ app.MapControllerRoute(
 app.MapRazorPages()
     .WithStaticAssets();
 
-SampleHelper.SeedIdentity(app);
+await SampleHelper.SeedIdentityAsync(app);
 
 app.Run();
