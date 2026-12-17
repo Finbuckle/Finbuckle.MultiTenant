@@ -77,6 +77,10 @@ app.Run();
 If `UseRouting()` is explicitly called in the pipeline it must come **before** `UseMultiTenant<TId>()` when
 using the [Route Strategy](#route-strategy).
 
+`UseMultiTenant<TId>()` checks the registered services when the pipeline is built and throws a
+`MultiTenantException` that explains what to fix if `AddMultiTenant<TTenantInfo, TId>()` was not called, if its `TId`
+does not match the one passed to `UseMultiTenant<TId>()`, or if no tenant store was added.
+
 ### The Per-Request Ambient Tenant Scope
 
 `AddHttpAmbientTenantScope()` registers a startup filter, ahead of any other startup filters, that adds a small
