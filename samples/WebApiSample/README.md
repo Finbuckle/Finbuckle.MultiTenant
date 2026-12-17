@@ -28,3 +28,4 @@ Run the application and navigate to:
 - `https://localhost:<port>/acme/weatherforecast` - Returns English summaries
 - `https://localhost:<port>/parisian/weatherforecast` - Returns French summaries
 - `https://localhost:<port>/globex/weatherforecast` - Returns German summaries
+- `https://localhost:<port>/unknown/weatherforecast` - Returns 404 Not Found because no tenant matches

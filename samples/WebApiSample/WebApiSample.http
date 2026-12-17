@@ -14,3 +14,9 @@ GET {{WebApiSample_HostAddress}}/parisian/weatherforecast/
 Accept: application/json
 
 ###
+
+# Unknown tenant: returns 404 Not Found.
+GET {{WebApiSample_HostAddress}}/unknown/weatherforecast/
+Accept: application/json
+
+###
