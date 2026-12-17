@@ -16,7 +16,7 @@ A minimal multi-tenant Web API demonstrating the base path strategy and in-memor
 
 ### [Identity Sample App](IdentityAppSample/)
 
-An ASP.NET Core MVC application with ASP.NET Core Identity integration showing per-tenant authentication and user management. Each tenant maintains isolated users in separate database contexts.
+An ASP.NET Core MVC application with ASP.NET Core Identity integration showing per-tenant authentication and user management. Each tenant's users are isolated within a single shared database.
 
 **Key Features:**
 - Route strategy with tenant parameter
