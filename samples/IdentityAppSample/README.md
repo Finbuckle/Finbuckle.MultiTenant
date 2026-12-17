@@ -11,7 +11,7 @@ The sample extends the default ASP.NET Core MVC template with Identity to suppor
 - **Route Strategy**: Tenants are identified by the `__tenant__` route parameter (e.g., `/acme/Home/Index`)
 - **Configuration Store**: Tenant configuration is loaded from `appsettings.json`
 - **Per-Tenant Authentication**: `WithPerTenantAuthentication` keeps sign-ins separate per tenant, so a user signed in to one tenant is not signed in to another
-- **Custom Tenant Info**: Extends `TenantInfo` with a `Tier` property
+- **Custom Tenant Info**: `AppTenantInfo` implements `ITenantInfo<string>` and adds a `Tier` property
 - **Multi-Tenant Identity DbContext**: `MultiTenantIdentityDbContext` adds a `TenantId` column and query filters to the Identity entities so tenants share one database
 - **Razor Pages Multi-Tenancy**: Identity UI pages automatically include tenant routing via `MultiTenantPageRouteModelConvention`
 - **Database Seeding**: Sample users are automatically created for each tenant on startup
@@ -21,7 +21,7 @@ The sample extends the default ASP.NET Core MVC template with Identity to suppor
 Two example tenants are defined in `appsettings.json`:
 
 - **acme**: "Acme Inc." with VIP Customer status
-  - Users: `harry@acme.com`, `larry@acme.com`
+  - Users: `harry@acme.com`, `larry@acme.com`, `moe@acme.com`
 - **initech**: "Initech LLC" with Standard Customer status
   - Users: `alice@initech.com`, `bob@initech.com`
 
