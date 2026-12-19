@@ -1,0 +1,14 @@
+@page "/admin/create"
+@model CreateModel
+@{
+    ViewData["Title"] = "Add a tenant";
+}
+
+<h1>Add a tenant</h1>
+
+<form method="post" class="form">
+    <div asp-validation-summary="ModelOnly" class="error"></div>
+    <partial name="_TenantFields" for="Input"/>
+    <button type="submit">Add</button>
+    <a href="/admin">Cancel</a>
+</form>

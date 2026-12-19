@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>@ViewData["Title"] - Tenant Store Sample</title>
+    @* An empty icon stops the browser from requesting /favicon.ico, which would match the /{__tenant__} page. *@
+    <link rel="icon" href="data:,"/>
+    <link rel="stylesheet" href="~/site.css" asp-append-version="true"/>
+</head>
+<body>
+<header>
+    <nav>
+        <a class="brand" href="/">Tenant Store Sample</a>
+        <a href="/">Tenants</a>
+        <a href="/admin">Admin</a>
+    </nav>
+</header>
+<main>
+    @* Messages hold a little HTML so they can include links. Their values are identifiers, which validation limits
+       to lowercase letters, digits and hyphens. A real app should avoid Html.Raw with data like this. *@
+    @if (TempData["Message"] is string message)
+    {
+        <div class="message">@Html.Raw(message)</div>
+    }
+    @RenderBody()
+</main>
+</body>
+</html>

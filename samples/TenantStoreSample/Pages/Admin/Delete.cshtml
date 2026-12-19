@@ -1,0 +1,22 @@
+@page "/admin/delete/{id:guid}"
+@model DeleteModel
+@{
+    ViewData["Title"] = "Delete tenant";
+}
+
+<h1>Delete @Model.Tenant.Name</h1>
+<dl>
+    <dt>Identifier</dt><dd><code>@Model.Tenant.Identifier</code></dd>
+    <dt>Id</dt><dd><code>@Model.Tenant.Id</code></dd>
+</dl>
+
+<p>
+    v11 has two ways to remove a tenant. Both remove it from the primary store and then remove its entries from every
+    store cache.
+</p>
+
+<form method="post" class="inline">
+    <button type="submit" asp-page-handler="ById">RemoveAsync(id)</button>
+    <button type="submit" asp-page-handler="ByIdentifier">RemoveByIdentifierAsync("@Model.Tenant.Identifier")</button>
+    <a href="/admin">Cancel</a>
+</form>

@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Identity sample SQLite database, created and seeded on startup
 samples/IdentityAppSample/app_identity.db*
+
+# Tenant store sample SQLite database, created and seeded on startup
+samples/TenantStoreSample/tenant_store.db*

@@ -24,3 +24,14 @@ An ASP.NET Core MVC application with ASP.NET Core Identity integration showing p
 - Per-tenant authentication and Identity DbContext
 - Multi-tenant Razor Pages
 - Automatic database seeding
+
+### [Tenant Store Sample](TenantStoreSample/)
+
+A Razor Pages app showing how tenant storage works in v11: an EF Core primary store with a memory cache and a distributed cache in front of it, managed through `TenantManager`. Each tenant page shows which cache or store found the tenant.
+
+**Key Features:**
+- Route strategy with tenant parameter
+- EF Core primary store (SQLite)
+- Memory and distributed store caches with read-through and invalidation after writes
+- Tenant admin pages using `TenantManager`
+- Store cache and store resolution events

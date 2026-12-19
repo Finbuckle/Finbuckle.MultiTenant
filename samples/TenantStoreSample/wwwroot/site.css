@@ -1,0 +1,53 @@
+:root {
+    --fg: #1f2328;
+    --muted: #656d76;
+    --border: #d0d7de;
+    --panel: #f6f8fa;
+    --accent: #0969da;
+    --hit: #1a7f37;
+    --miss: #9a6700;
+    --error: #cf222e;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--fg);
+    line-height: 1.5;
+}
+
+body { margin: 0; }
+header { border-bottom: 1px solid var(--border); }
+nav { display: flex; gap: 1.25rem; max-width: 960px; margin: 0 auto; padding: 0.75rem 1.5rem; }
+nav .brand { font-weight: 600; margin-right: auto; color: var(--fg); }
+main { max-width: 960px; margin: 0 auto; padding: 1rem 1.5rem 3rem; }
+a { color: var(--accent); }
+code { font-size: 0.9em; background: var(--panel); padding: 0.1em 0.3em; border-radius: 4px; }
+code.small { font-size: 0.75em; }
+.muted { color: var(--muted); }
+.error { color: var(--error); }
+
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); }
+td.actions { display: flex; gap: 0.75rem; white-space: nowrap; }
+
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem 1.25rem; margin: 1.5rem 0; }
+.panel h2 { font-size: 1.1rem; }
+.message { background: #ddf4ff; border: 1px solid #54aeff; border-radius: 6px; padding: 0.6rem 1rem; margin-bottom: 1rem; }
+
+.trace { padding-left: 1.5rem; }
+.trace li { margin: 0.3rem 0; }
+.trace .kind { display: inline-block; min-width: 7.5rem; color: var(--muted); }
+.trace .result { font-weight: 600; margin: 0 0.5rem; }
+.trace .hit .result { color: var(--hit); }
+.trace .miss .result { color: var(--miss); }
+.trace .clear-cache { display: inline; margin-left: 0.75rem; }
+button.link { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font-size: 0.9em; }
+
+.form { display: grid; gap: 0.75rem; max-width: 28rem; }
+.form label { display: grid; gap: 0.2rem; }
+.inline { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+input, select, button { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; }
+button, .button { background: var(--accent); color: white; border: none; cursor: pointer; padding: 0.4rem 0.9rem; border-radius: 6px; text-decoration: none; }
+.pager { display: flex; gap: 1rem; }
+.flow { font-size: 0.95em; }

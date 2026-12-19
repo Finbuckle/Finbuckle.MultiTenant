@@ -1,0 +1,35 @@
+@model IReadOnlyList<TraceStep>
+
+<section class="panel">
+    <h2>Resolution trace</h2>
+    @if (Model.Count == 0)
+    {
+        <p class="muted">No store cache or store was asked for a tenant during this request.</p>
+    }
+    else
+    {
+        <ol class="trace">
+            @foreach (var step in Model)
+            {
+                <li class="@(step.Found ? "hit" : "miss")">
+                    <span class="kind">@(step.IsCache ? "store cache" : "primary store")</span>
+                    <code>@step.Source</code>
+                    <span class="result">@(step.Found ? "hit" : "miss")</span>
+                    <span class="muted">for "@step.Identifier"</span>
+                    @if (step.IsCache && step.Found)
+                    {
+                        <form method="post" asp-page-handler="ClearCache" class="clear-cache">
+                            <input type="hidden" name="cache" value="@step.Source"/>
+                            <button type="submit" class="link">clear from cache</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ol>
+        <p class="muted">
+            Store caches are checked in registration order and the primary store is only asked if they all miss.
+            When a later source finds the tenant, the caches that missed are filled, so a reload is answered by the
+            first cache.
+        </p>
+    }
+</section>

@@ -1,0 +1,21 @@
+@page "/admin/edit/{id:guid}"
+@model EditModel
+@{
+    ViewData["Title"] = "Edit tenant";
+}
+
+<h1>Edit @Model.OriginalIdentifier</h1>
+
+<form method="post" class="form">
+    <div asp-validation-summary="ModelOnly" class="error"></div>
+    <input type="hidden" asp-for="OriginalIdentifier"/>
+    <partial name="_TenantFields" for="Input"/>
+    <button type="submit">Save</button>
+    <a href="/admin">Cancel</a>
+</form>
+
+<p class="muted">
+    Saving passes a new <code>AppTenantInfo</code> with the same Id to <code>UpdateAsync</code>, which removes the
+    cache entries for the old and the new identifier. Open the tenant's page first so it's cached, then change its
+    identifier: the old URL stops working right away instead of being served from a cache.
+</p>
