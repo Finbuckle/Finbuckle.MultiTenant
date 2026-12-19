@@ -100,6 +100,28 @@ public class EfCoreStoreShould
     }
 
     [Fact]
+    public async Task OrderPagedGetAllByIdentifier()
+    {
+        _connection.Open();
+        var options = new DbContextOptionsBuilder().UseSqlite(_connection).Options;
+        var dbContext = new TestEfCoreStoreDbContext(options);
+        await dbContext.Database.EnsureCreatedAsync();
+        var store = new EFCoreStore<TestEfCoreStoreDbContext, TenantInfo>(dbContext);
+
+        // Added out of identifier order, with Ids in a different order again.
+        await store.AddAsync(new TenantInfo { Id = "1", Identifier = "charlie" });
+        await store.AddAsync(new TenantInfo { Id = "2", Identifier = "alpha" });
+        await store.AddAsync(new TenantInfo { Id = "3", Identifier = "delta" });
+        await store.AddAsync(new TenantInfo { Id = "4", Identifier = "bravo" });
+
+        var firstPage = await store.GetAllAsync(2, 0);
+        var secondPage = await store.GetAllAsync(2, 2);
+
+        Assert.Equal(["alpha", "bravo"], firstPage.Select(t => t.Identifier));
+        Assert.Equal(["charlie", "delta"], secondPage.Select(t => t.Identifier));
+    }
+
+    [Fact]
     public async Task NotTrackContextOnAdd()
     {
         var store = (EFCoreStore<TestEfCoreStoreDbContext, TenantInfo>)await CreateTestStore();

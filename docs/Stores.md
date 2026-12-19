@@ -210,6 +210,8 @@ Uses an Entity Framework Core database context as the backing store.
 
 Case sensitivity is determined by the underlying EF Core database provider.
 
+The paged `GetAllAsync(take, skip)` returns tenants ordered by identifier, so consecutive pages don't overlap.
+
 The database context must derive from `EFCoreStoreDbContext`. The `EFCoreStore` carefully avoids tracking issues by 
 using no-tracking queries and detaching entities after store operations. If your app uses the
 `EFCoreStoreDbContext` directly it should be aware of these issues.
