@@ -1,0 +1,25 @@
+@page "/{__tenant__}"
+@model TenantModel
+@{
+    ViewData["Title"] = Model.Tenant?.Name ?? "Tenant not found";
+}
+
+@if (Model.Tenant is { } tenant)
+{
+    <h1>@tenant.Name</h1>
+    <dl>
+        <dt>Identifier</dt><dd><code>@tenant.Identifier</code></dd>
+        <dt>Id</dt><dd><code>@tenant.Id</code></dd>
+    </dl>
+    <p><a href="">Reload this page</a> to see the tenant come from the memory cache.</p>
+}
+else
+{
+    <h1>Tenant not found</h1>
+    <p>
+        No store cache or store has a tenant with the identifier <code>@Model.RequestedIdentifier</code>.
+        Misses are not cached, so every request for it checks each cache and the primary store again.
+    </p>
+}
+
+<partial name="_ResolutionTrace" model="Model.Trace"/>

@@ -1,0 +1,13 @@
+# Shows tenant store caching with the whoami endpoint. Run the requests in order.
+# Restart the app first for a clean start: the store caches are in memory, so a restart empties them.
+
+@host = http://localhost:5183
+
+### 1. Cold read: both store caches miss and the primary store (EFCoreStore) finds the tenant.
+GET {{host}}/acme/api/whoami
+
+### 2. Warm read: the first store cache (MemoryCacheStoreCache) finds the tenant.
+GET {{host}}/acme/api/whoami
+
+### 3. Unknown tenant: every cache and the store miss, and the response is 404 with the trace.
+GET {{host}}/unknown/api/whoami

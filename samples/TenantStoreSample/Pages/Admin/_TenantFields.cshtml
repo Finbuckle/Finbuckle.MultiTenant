@@ -1,0 +1,12 @@
+@model TenantStoreSample.Pages.Admin.TenantInput
+
+<label>
+    Identifier
+    <input asp-for="Identifier" placeholder="contoso"/>
+    <span asp-validation-for="Identifier" class="error"></span>
+</label>
+<label>
+    Name
+    <input asp-for="Name" placeholder="Contoso Ltd."/>
+    <span asp-validation-for="Name" class="error"></span>
+</label>

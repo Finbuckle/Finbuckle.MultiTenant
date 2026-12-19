@@ -1,0 +1,70 @@
+@page "/admin"
+@model AdminIndexModel
+@{
+    ViewData["Title"] = "Admin";
+}
+
+<h1>Tenant admin</h1>
+<p>
+    Every change on these pages goes through <code>TenantManager</code>. Writes go only to the primary store, and
+    the entries for the affected tenant are then removed from every store cache. These pages have no
+    <code>{__tenant__}</code> route value, so no tenant is resolved for them.
+</p>
+
+<p><a class="button" href="/admin/create">Add a tenant</a></p>
+
+<table>
+    <thead>
+    <tr><th>Identifier</th><th>Name</th><th>Id</th><th></th></tr>
+    </thead>
+    <tbody>
+    @foreach (var tenant in Model.Tenants)
+    {
+        <tr>
+            <td><a href="/@tenant.Identifier">@tenant.Identifier</a></td>
+            <td>@tenant.Name</td>
+            <td><code class="small">@tenant.Id</code></td>
+            <td class="actions">
+                <a href="/admin?inspect=@tenant.Identifier">Inspect caches</a>
+                <a href="/admin/edit/@tenant.Id">Edit</a>
+                <a href="/admin/delete/@tenant.Id">Delete</a>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+<p class="muted">
+    This list comes from <code>GetAllAsync</code>, which always queries the primary store and never reads or fills
+    the store caches.
+</p>
+
+<section class="panel">
+    <h2>Cache inspector</h2>
+    <form method="get" class="inline">
+        <input name="inspect" value="@Model.Inspect" placeholder="identifier"/>
+        <button type="submit">Inspect</button>
+    </form>
+
+    @if (Model.Inspection is { } inspection)
+    {
+        <p>Store caches, in lookup order, for <code>@Model.Inspect</code>:</p>
+        <ol class="trace">
+            @foreach (var entry in inspection)
+            {
+                <li class="@(entry.Found ? "hit" : "miss")">
+                    <span class="kind">store cache</span>
+                    <code>@entry.Source</code>
+                    <span class="result">@(entry.Found ? "cached" : "not cached")</span>
+                </li>
+            }
+        </ol>
+        <p class="muted">
+            Open the tenant's page to fill the caches, edit or delete it to clear them, then inspect again.
+        </p>
+    }
+    <p class="muted">
+        This panel asks each cache directly, as does "clear from cache" on a tenant page. Those are the only places
+        the sample touches a cache: app code should treat store caches as read-only and leave filling and clearing
+        them to <code>TenantManager</code>.
+    </p>
+</section>

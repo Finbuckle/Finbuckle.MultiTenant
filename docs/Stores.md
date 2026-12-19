@@ -16,6 +16,10 @@ checks store caches in registration order before querying the primary store. If 
 returns a tenant, earlier caches that missed are populated. This means faster caches can sit in front of durable stores
 without each app needing to implement its own cache coordination.
 
+See the [tenant store sample project](https://github.com/Finbuckle/Finbuckle.MultiTenant/tree/main/samples/TenantStoreSample)
+for an app that puts a memory cache and a distributed cache in front of an EF Core store, manages tenants through
+`TenantManager<TTenantInfo, TId>`, and shows which cache or store found the tenant for each request.
+
 Writes are deliberately simpler: they go only to the primary store. After a successful add, update, or remove,
 `TenantManager<TTenantInfo, TId>` invalidates the affected entries in every configured cache and does not immediately refill
 them. The next read repopulates caches through the normal read-through path. `GetAllAsync` is also primary-store only,

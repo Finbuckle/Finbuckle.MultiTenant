@@ -1,6 +1,7 @@
 ﻿<Solution>
     <Folder Name="/samples/">
         <Project Path="samples\IdentityAppSample\IdentityAppSample.csproj" />
+        <Project Path="samples\TenantStoreSample\TenantStoreSample.csproj" />
         <Project Path="samples\WebApiSample\WebApiSample.csproj" />
     </Folder>
     <Folder Name="/src/">

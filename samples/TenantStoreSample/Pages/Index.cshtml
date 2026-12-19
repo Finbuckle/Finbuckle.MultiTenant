@@ -1,0 +1,37 @@
+@page "/"
+@model IndexModel
+@{
+    ViewData["Title"] = "Tenants";
+}
+
+<h1>Tenants</h1>
+<p>
+    Tenants are stored in SQLite through <code>EFCoreStore</code>, the primary store. Two store caches sit in front
+    of it and are checked in order:
+</p>
+<p class="flow">
+    <code>MemoryCacheStoreCache</code> &rarr; <code>DistributedCacheStoreCache</code> &rarr; <code>EFCoreStore</code>
+</p>
+<p>
+    Each tenant has its own page at <code>/{identifier}</code>. Open one, then reload it, and compare the resolution
+    traces: the first request reaches the primary store, the next is answered by the memory cache.
+</p>
+
+<table>
+    <thead>
+    <tr><th>Name</th><th>Tenant page</th></tr>
+    </thead>
+    <tbody>
+    @foreach (var tenant in Model.Tenants)
+    {
+        <tr>
+            <td>@tenant.Name</td>
+            <td><a href="/@tenant.Identifier">/@tenant.Identifier</a></td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<p class="muted">
+    Also try <a href="/unknown">/unknown</a>, which misses everywhere.
+</p>
