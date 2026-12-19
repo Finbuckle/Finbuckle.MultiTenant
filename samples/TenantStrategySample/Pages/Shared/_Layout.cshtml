@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Tenant Strategy Sample</title>
+    @* An empty icon stops the browser from requesting /favicon.ico, which the base path strategy would read. *@
+    <link rel="icon" href="data:,"/>
+    <link rel="stylesheet" href="~/site.css" asp-append-version="true"/>
+</head>
+<body>
+<header>
+    <nav>
+        <a class="brand" href="http://localhost:@Context.Request.Host.Port/">Tenant Strategy Sample</a>
+    </nav>
+</header>
+<main>
+    @* Every page shows the current tenant and the strategy trace, so each link on the home page shows its result. *@
+    <partial name="_StrategyTrace"/>
+    @RenderBody()
+</main>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -35,3 +35,14 @@ A Razor Pages app showing how tenant storage works in v11: an EF Core primary st
 - Memory and distributed store caches with read-through and invalidation after writes
 - Tenant admin pages using `TenantManager`
 - Store cache and store resolution events
+
+### [Tenant Strategy Sample](TenantStrategySample/)
+
+A Razor Pages app showing how the tenant is determined for each request: seven strategies in a chain, with a trace on every page showing what each strategy found and which one won.
+
+**Key Features:**
+- Header, host, route and base path strategies
+- A custom `IMultiTenantStrategy` and a delegate strategy
+- Static strategy as a fallback tenant
+- Strategy order, priority, fall-through and ignored identifiers
+- Strategy resolution events

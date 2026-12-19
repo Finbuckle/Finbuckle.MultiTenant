@@ -49,6 +49,10 @@ builder.Services.AddMultiTenant<TenantInfo, string>()
 Multiple strategies can be registered after `AddMultiTenant<TTenantInfo, TId>`. They are tried in registration order. When a
 strategy returns an identifier, the configured stores are queried; if none resolves a tenant, the next strategy is tried.
 
+See the [tenant strategy sample project](https://github.com/Finbuckle/Finbuckle.MultiTenant/tree/main/samples/TenantStrategySample)
+for an app that chains the header, host, route, base path, custom, delegate and static strategies and shows what each
+strategy found for every request.
+
 Most out-of-the-box strategies are registered as singleton services so configuring them multiple times
 after `AddMultiTenant<TTenantInfo, TId>` is not recommended. The main use for configuring multiple strategies of the same
 type is for several instances of `DelegateStrategy` utilizing distinct logic or other advanced scenarios.

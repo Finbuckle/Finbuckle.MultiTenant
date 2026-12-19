@@ -1,0 +1,40 @@
+:root {
+    --fg: #1f2328;
+    --muted: #656d76;
+    --border: #d0d7de;
+    --panel: #f6f8fa;
+    --accent: #0969da;
+    --won: #1a7f37;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--fg);
+    line-height: 1.5;
+}
+
+body { margin: 0; }
+header { border-bottom: 1px solid var(--border); }
+nav { max-width: 960px; margin: 0 auto; padding: 0.75rem 1.5rem; }
+nav .brand { font-weight: 600; color: var(--fg); }
+main { max-width: 960px; margin: 0 auto; padding: 1rem 1.5rem 3rem; }
+a { color: var(--accent); }
+code { font-size: 0.9em; background: var(--panel); padding: 0.1em 0.3em; border-radius: 4px; }
+
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); }
+
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem 1.25rem; margin: 1rem 0 1.5rem; }
+.panel h2 { font-size: 1.1rem; margin-bottom: 0.25rem; }
+.panel code { background: white; }
+.current { margin: 0.5rem 0; }
+
+.trace { padding-left: 1.5rem; margin-top: 0; }
+.trace li { margin: 0.2rem 0; }
+.trace code { display: inline-block; min-width: 11rem; }
+.trace .identifier { display: inline-block; min-width: 7rem; }
+.trace .result { color: var(--muted); }
+.trace .won .result { color: var(--won); font-weight: 600; }
+.trace .skipped { opacity: 0.5; }
+
+button { font: inherit; background: var(--accent); color: white; border: none; cursor: pointer; padding: 0.25rem 0.75rem; border-radius: 6px; }
+button code { background: none; color: inherit; }
+pre { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem 1rem; overflow-x: auto; }
+.notice { background: #fff8c5; border: 1px solid #d4a72c; border-radius: 6px; padding: 0.6rem 1rem; }

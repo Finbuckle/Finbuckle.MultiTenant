@@ -1,0 +1,26 @@
+# Each request shows which strategy found the tenant. The response lists every strategy in the order they run.
+
+@host = http://localhost:5184
+
+### 1. Header strategy: the X-Tenant header wins because it runs first.
+GET {{host}}/api/whoami
+X-Tenant: globex
+
+### 2. Host strategy: the subdomain. Browsers and curl also resolve initech.localhost to this machine.
+GET {{host}}/api/whoami
+Host: initech.localhost
+
+### 3. Custom strategy: the "tenant" query string value.
+GET {{host}}/api/whoami?tenant=initech
+
+### 4. Delegate strategy: the "tenant" cookie.
+GET {{host}}/api/whoami
+Cookie: tenant=acme
+
+### 5. Fall-through: no tenant is called "nope", so the next strategies run and the query string finds acme.
+GET {{host}}/api/whoami?tenant=acme
+X-Tenant: nope
+
+### 6. Fallback: nothing matches, so the static strategy's "public" tenant is used. The base path strategy reads
+#      "api", which is in IgnoredIdentifiers.
+GET {{host}}/api/whoami

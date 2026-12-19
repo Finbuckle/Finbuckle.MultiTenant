@@ -1,0 +1,102 @@
+@page "/{segment?}"
+@* The optional segment lets base path URLs such as /acme reach this page too. *@
+@{
+    // Host links need the port the app is listening on.
+    var port = HttpContext.Request.Host.Port;
+}
+
+<h1>Try each strategy</h1>
+@if (HttpContext.Request.Host.Host != "localhost")
+{
+    <p class="notice">
+        You're on <code>@HttpContext.Request.Host.Host</code>, so the host strategy finds a tenant for every link
+        below and later strategies don't run. <a href="http://localhost:@port/">Go back to localhost</a> to try them.
+    </p>
+}
+<p>
+    Strategies run from top to bottom until one finds an identifier that matches a tenant. Follow a link and compare
+    the trace above.
+</p>
+
+<table>
+    <thead>
+    <tr><th>Strategy</th><th>Try</th><th>Reads</th></tr>
+    </thead>
+    <tbody>
+    <tr>
+        <td><code>HeaderStrategy</code></td>
+        <td>
+            <button type="button" id="send-header">Send <code>X-Tenant: globex</code></button>
+        </td>
+        <td>The <code>X-Tenant</code> request header</td>
+    </tr>
+    <tr>
+        <td><code>HostStrategy</code></td>
+        <td><a href="http://initech.localhost:@port/">initech.localhost</a></td>
+        <td>The subdomain</td>
+    </tr>
+    <tr>
+        <td><code>RouteStrategy</code></td>
+        <td><a href="/route/acme">/route/acme</a></td>
+        <td>The <code>{__tenant__}</code> route value</td>
+    </tr>
+    <tr>
+        <td><code>BasePathStrategy</code></td>
+        <td><a href="/globex">/globex</a></td>
+        <td>The first path segment</td>
+    </tr>
+    <tr>
+        <td><code>QueryStringStrategy</code> (custom)</td>
+        <td><a href="/?tenant=initech">/?tenant=initech</a></td>
+        <td>The <code>tenant</code> query string value</td>
+    </tr>
+    <tr>
+        <td><code>DelegateStrategy</code></td>
+        <td>
+            <button type="button" onclick="document.cookie = 'tenant=acme; path=/'; location.reload()">Set cookie</button>
+            <button type="button" onclick="document.cookie = 'tenant=; path=/; max-age=0'; location.reload()">Clear cookie</button>
+        </td>
+        <td>The <code>tenant</code> cookie</td>
+    </tr>
+    <tr>
+        <td><code>StaticStrategy</code></td>
+        <td><a href="/">/</a></td>
+        <td>Nothing: always <code>public</code>, as a fallback</td>
+    </tr>
+    </tbody>
+</table>
+
+<pre id="header-result" hidden></pre>
+
+<h2>Order and fall-through</h2>
+<ul>
+    <li>
+        <a href="http://initech.localhost:@port/globex">initech.localhost/globex</a>: the host and the base path
+        both find an identifier. The host strategy runs first, so it wins and the rest don't run.
+    </li>
+    <li>
+        <a href="/missing">/missing</a>: the base path strategy finds <code>missing</code>, but no tenant has it,
+        so the next strategies run and the fallback wins.
+    </li>
+    <li>
+        <a href="/route/missing?tenant=acme">/route/missing?tenant=acme</a>: the route value matches no tenant, the
+        base path segment <code>route</code> is ignored, and the query string finds the tenant.
+    </li>
+    <li>
+        With the cookie set, open <a href="/globex">/globex</a>: the base path runs before the cookie, so
+        <code>globex</code> wins.
+    </li>
+</ul>
+
+@section Scripts {
+    <script>
+        // Links can't set request headers, so send the header from script and show the JSON response.
+        document.getElementById('send-header').addEventListener('click', async () => {
+            const response = await fetch('/api/whoami', { headers: { 'X-Tenant': 'globex' } });
+            const result = document.getElementById('header-result');
+            result.textContent = 'GET /api/whoami with X-Tenant: globex\n\n' +
+                JSON.stringify(await response.json(), null, 2);
+            result.hidden = false;
+        });
+    </script>
+}
