@@ -55,8 +55,9 @@ See [MultiTenant Stores](Stores) for more information on each type.
 
 ### WithStrategy Variants
 
-Adds and configures an `IMultiTenantStrategy` for your app. Multiple strategies can be configured and each will be used
-in the order registered. See [MultiTenant Strategies](Strategies) for more information on each type.
+Adds and configures an `IMultiTenantStrategy` for your app. Multiple strategies can be configured and are tried in
+descending `Priority` order, then registration order. See [MultiTenant Strategies](Strategies) for more information
+on each type.
 
 - `WithStrategy<TStrategy>`
 - `WithBasePathStrategy`
