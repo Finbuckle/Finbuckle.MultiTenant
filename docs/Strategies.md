@@ -46,7 +46,9 @@ builder.Services.AddMultiTenant<TenantInfo, string>()
 
 ## Using Multiple Strategies
 
-Multiple strategies can be registered after `AddMultiTenant<TTenantInfo, TId>`. They are tried in registration order. When a
+Multiple strategies can be registered after `AddMultiTenant<TTenantInfo, TId>`. They are tried in descending `Priority` order,
+and strategies with equal priority are tried in registration order. Built-in strategies have a priority of 0, except
+`RemoteAuthenticationCallbackStrategy` (-900) and `StaticStrategy` (-1000), which therefore run last. When a
 strategy returns an identifier, the configured stores are queried; if none resolves a tenant, the next strategy is tried.
 
 Most out-of-the-box strategies are registered as singleton services so configuring them multiple times
