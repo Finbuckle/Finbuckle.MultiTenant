@@ -1,0 +1,33 @@
+@using Finbuckle.MultiTenant.Abstractions
+@using Finbuckle.MultiTenant.AspNetCore.Extensions
+@inject ITenantResolver<AppTenantInfo, string> Resolver
+@{
+    var tenant = Context.GetTenantInfo<AppTenantInfo, string>();
+    var rows = StrategyTrace.Describe(Context, Resolver);
+}
+
+<section class="panel">
+    <p class="current">
+        Request: <code>@Context.Request.Host@Context.Request.Path@Context.Request.QueryString</code><br/>
+        Tenant:
+        @if (tenant is null)
+        {
+            <strong>none</strong>
+        }
+        else
+        {
+            <strong>@tenant.Name</strong> <code>@tenant.Identifier</code>
+        }
+    </p>
+    <h2>Strategy trace</h2>
+    <ol class="trace">
+        @foreach (var row in rows)
+        {
+            <li class="@(row.Won ? "won" : row.Result == "not run" ? "skipped" : "")">
+                <code>@row.Strategy</code>
+                <span class="identifier">@(row.Identifier is null ? "" : $"\"{row.Identifier}\"")</span>
+                <span class="result">@row.Result</span>
+            </li>
+        }
+    </ol>
+</section>
