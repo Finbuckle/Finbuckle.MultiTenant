@@ -16,7 +16,8 @@ public interface IMultiTenantStrategy
     Task<string?> GetIdentifierAsync(object context);
 
     /// <summary>
-    /// Strategy execution order priority. Low values are executed first. Equal values are executed in order of registration.
+    /// Strategy execution order priority. Higher values are executed first. Equal values are executed in order of registration.
+    /// The default is 0.
     /// </summary>
     int Priority => 0;
 }
