@@ -83,6 +83,21 @@ public class RemoteAuthenticationTenantBindingShould
     }
 
     [Fact]
+    public async Task RejectSessionIfTenantClaimDoesNotMatchSignInTenant()
+    {
+        using var host = await StartHostAsync("claim");
+        var client = host.GetTestClient();
+        var login = await StartLoginAsync(client, "claim", TenantA);
+
+        // Tenant A's identity provider issues a claim for tenant B, so the claim strategy resolves tenant B.
+        var cookie = await CompleteLoginAsync(client, "claim", login, callbackTenant: TenantA, tokenTenant: TenantA,
+            tenantClaim: TenantB);
+
+        // The claim strategy skips tenant validation to read the cookie, but the authentication middleware must not.
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetUserStatusAsync(client, "claim", TenantB, cookie));
+    }
+
+    [Fact]
     public async Task ValidateTokenForStateTenantIfCallbackStrategyResolvesTenant()
     {
         using var host = await StartHostAsync("route");
@@ -184,14 +199,14 @@ public class RemoteAuthenticationTenantBindingShould
     }
 
     private static async Task<string> CompleteLoginAsync(HttpClient client, string strategy, Login login,
-        string callbackTenant, string tokenTenant)
+        string callbackTenant, string tokenTenant, string? tenantClaim = null)
     {
         using var request = CreateRequest(HttpMethod.Post, strategy, callbackTenant, "/signin-oidc");
         request.Headers.Add("Cookie", login.Cookies);
         request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["state"] = login.State,
-            ["id_token"] = CreateIdToken(tokenTenant, login.Nonce)
+            ["id_token"] = CreateIdToken(tokenTenant, login.Nonce, tenantClaim ?? tokenTenant)
         });
         using var response = await client.SendAsync(request);
 
@@ -227,7 +242,7 @@ public class RemoteAuthenticationTenantBindingShould
         return request;
     }
 
-    private static string CreateIdToken(string tenant, string nonce) =>
+    private static string CreateIdToken(string tenant, string nonce, string tenantClaim) =>
         new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = GetIssuer(tenant),
@@ -236,7 +251,7 @@ public class RemoteAuthenticationTenantBindingShould
             Subject = new ClaimsIdentity([
                 new Claim("sub", "user"),
                 new Claim("nonce", nonce),
-                new Claim(Constants.TenantToken, tenant)
+                new Claim(Constants.TenantToken, tenantClaim)
             ]),
             SigningCredentials = new SigningCredentials(GetSigningKey(tenant), SecurityAlgorithms.HmacSha256)
         });
