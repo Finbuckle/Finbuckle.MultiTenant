@@ -71,9 +71,19 @@ public class MultiTenantAuthenticationService<TTenantInfo> : IAuthenticationServ
     }
 
     /// <inheritdoc />
+    /// <exception cref="MultiTenantException">Thrown when <paramref name="properties"/> has a tenant identifier that does not match the current tenant.</exception>
     public async Task SignInAsync(HttpContext context, string? scheme, ClaimsPrincipal principal,
         AuthenticationProperties? properties)
     {
+        // For remote authentication the properties come from the state parameter and have the tenant that started the
+        // login. The principal was validated using the current tenant's options, so it must not be used to sign in to
+        // any other tenant.
+        var currentTenant = context.GetMultiTenantContext<TTenantInfo>().TenantInfo?.Identifier;
+        if (properties?.Items.TryGetValue(Constants.TenantToken, out var propertiesTenant) == true &&
+            !string.Equals(propertiesTenant, currentTenant, StringComparison.OrdinalIgnoreCase))
+            throw new MultiTenantException(
+                "The tenant in the authentication properties does not match the current tenant.");
+
         AddTenantIdentifierToProperties(context, ref properties);
         await _inner.SignInAsync(context, scheme, principal, properties).ConfigureAwait(false);
     }
