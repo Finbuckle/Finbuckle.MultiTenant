@@ -98,7 +98,8 @@ ways.
 
 This line configures the middleware which resolves the tenant using the registered strategies, stores, and other
 settings. Be sure to call it before other middleware which will use per-tenant functionality, such as
-`UseAuthentication()` or `UseAuthorization()` so those components see the resolved tenant.
+`UseAuthentication()` or `UseAuthorization()` so those components see the resolved tenant. If the app uses
+authentication, call these explicitly after `UseMultiTenant<TId>()`, otherwise `WebApplication` adds them before it.
 
 ## Basic Usage
 
@@ -153,7 +154,8 @@ the [samples](https://github.com/Finbuckle/Finbuckle.MultiTenant/tree/main/sampl
 - `TenantInfo` can only be set once per scope. The middleware handles this in web apps, but be aware of the
   constraint if you call `SetTenantInfo` or `BeginTenantScope` manually.
 - Middleware ordering is critical: `UseMultiTenant<TId>()` must come before `UseAuthentication()`, `UseAuthorization()`,
-  and any middleware that reads per-tenant options or services.
+  and any middleware that reads per-tenant options or services. See
+  [Authentication and Authorization](AspNetCore#authentication-and-authorization).
 - For web apps, prefer the `HttpContext` extension members (`GetTenantContext<T, TId>()`, `GetTenantInfo<T, TId>()`,
   `TenantContext<TId>()`, `TenantInfo<TId>()`)
   over injecting `ITenantContext` directly, as they always reflect the middleware's state.

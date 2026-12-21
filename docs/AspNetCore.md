@@ -74,6 +74,28 @@ app.Run();
 > per-tenant behavior, such as `UseAuthentication()`, `UseAuthorization()`, and any other components that
 > read per-tenant options or services.
 
+#### Authentication and Authorization
+
+MultiTenant is designed for `UseMultiTenant<TId>()` to run before authentication. The tenant is resolved first so that
+authentication can use the current tenant's options. If the app uses authentication, call `UseAuthentication()` and
+`UseAuthorization()` explicitly after `UseMultiTenant<TId>()`:
+
+```csharp
+app.UseMultiTenant<string>();
+app.UseAuthentication();
+app.UseAuthorization();
+```
+
+> ⚠️ **Important**: Do not rely on `WebApplication` to add these for you. When authentication or authorization services
+> are registered but the matching middleware is not called, `WebApplication` adds it automatically near the start of the
+> pipeline, **before** `UseMultiTenant<TId>()`. Authentication then runs with no tenant resolved and does not use
+> per-tenant options.
+
+This order also applies to the [Claim Strategy](Strategies#claim-strategy), which reads the claim itself and does not
+need the authentication middleware to run first.
+
+#### Routing
+
 If `UseRouting()` is explicitly called in the pipeline it must come **before** `UseMultiTenant<TId>()` when
 using the [Route Strategy](#route-strategy).
 
@@ -397,8 +419,8 @@ builder.Services.AddMultiTenant<TenantInfo, string>()
     .WithPerTenantAuthentication();
 ```
 
-> Place `UseMultiTenant<TId>()` **before** `UseAuthentication()` so the tenant is resolved before authentication
-> runs.
+> Call `UseAuthentication()` explicitly and place it **after** `UseMultiTenant<TId>()` so the tenant is resolved before
+> authentication runs. See [Authentication and Authorization](#authentication-and-authorization).
 
 See [Per-Tenant Authentication](Authentication) for full details, including OpenID Connect configuration,
 per-tenant cookie names, and JWT bearer customization.
@@ -447,7 +469,8 @@ See [Data Isolation with ASP.NET Core Identity](Identity) for full details.
 ## Important Considerations
 
 - **Middleware ordering matters.** Place `UseMultiTenant<TId>()` before `UseAuthentication()`, `UseAuthorization()`,
-  and any middleware that reads per-tenant options or services.
+  and any middleware that reads per-tenant options or services. Call the authentication and authorization middleware
+  explicitly, otherwise `WebApplication` adds them before `UseMultiTenant<TId>()`.
 - **`TenantInfo` can only be set once** per request. The middleware sets it early in the pipeline. If you
   need to choose the tenant yourself, call `HttpContext.SetTenantInfo<TTenantInfo, TId>()` or
   `TrySetTenantInfo<TTenantInfo, TId>()` in middleware placed before `UseMultiTenant<TId>()`; the middleware then
@@ -460,8 +483,8 @@ See [Data Isolation with ASP.NET Core Identity](Identity) for full details.
   streaming gRPC calls keep their request's tenant for the life of the connection. See
   [Long-Lived Connections](#long-lived-connections).
 - **`IOptionsMonitor<T>` is scoped** in MultiTenant. Do not capture it in a singleton service.
-- **Not all strategies work for all scenarios.** The [Claim Strategy](Strategies#claim-strategy) needs
-  authentication middleware to run first. The [Route Strategy](Strategies#route-strategy) requires
+- **Not all strategies work for all scenarios.** The [Claim Strategy](Strategies#claim-strategy) needs a
+  default authentication scheme or one specified by name. The [Route Strategy](Strategies#route-strategy) requires
   `UseRouting()` before `UseMultiTenant<TId>()`.
 - **Per-tenant options require `ITenantContext.TenantInfo` to be set.** If tenant resolution fails (no
   strategy finds an identifier or no store matches), the `TenantInfo` will be null and default (non-tenant)

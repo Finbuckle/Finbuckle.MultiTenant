@@ -106,6 +106,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
        .AddCookie()
        .AddOpenIdConnect();
+builder.Services.AddAuthorization();
 
 // add MultiTenant services
 builder.Services.AddMultiTenant<AppTenantInfo, string>()
@@ -115,8 +116,12 @@ builder.Services.AddMultiTenant<AppTenantInfo, string>()
 
 var app = builder.Build();
 
-// add the MultiTenant middleware
+// add the MultiTenant middleware before authentication
 app.UseMultiTenant<string>();
+
+// call these explicitly so that they run after the tenant is resolved
+app.UseAuthentication();
+app.UseAuthorization();
 
 // ...add other middleware
 
@@ -241,8 +246,10 @@ builder.Services.ConfigurePerTenant<CookieAuthenticationOptions, AppTenantInfo>(
   if you need concurrent tenant sessions.
 - The [Claim Strategy](Strategies#claim-strategy) does not work well with per-tenant cookie names since the
   cookie name must be known before the tenant is resolved.
-- Place `UseMultiTenant<TId>()` before `UseAuthentication()` so the middleware resolves the tenant before
-  authentication runs.
+- MultiTenant is designed for `UseMultiTenant<TId>()` to run before authentication. Call `UseAuthentication()` and
+  `UseAuthorization()` explicitly after it. If they are not called, `WebApplication` adds them before
+  `UseMultiTenant<TId>()` and per-tenant authentication will not work correctly. See
+  [Authentication and Authorization](AspNetCore#authentication-and-authorization).
 
 ## See Also
 

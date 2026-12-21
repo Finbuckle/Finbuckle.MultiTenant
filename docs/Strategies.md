@@ -193,7 +193,8 @@ builder.Services.AddMultiTenant<TenantInfo, string>()
 Uses a claim to determine the tenant identifier. By default, the first claim value with type `__tenant__` is used, but a
 custom type name can also be used. This strategy uses the default authentication scheme, which is usually cookie based,
 but does not go so far as to set `HttpContext.User`. Thus, the ASP.NET Core authentication middleware should still be
-used as normal, and in most use cases should come after `UseMultiTenant`.
+used as normal. Call `UseAuthentication()` explicitly after `UseMultiTenant<TId>()`, as described in
+[Authentication and Authorization](AspNetCore#authentication-and-authorization).
 
 Note that this strategy does not work well with per-tenant cookie names since it must know the cookie name before the
 tenant is resolved.
