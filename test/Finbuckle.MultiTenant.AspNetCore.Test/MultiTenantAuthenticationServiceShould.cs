@@ -116,6 +116,38 @@ public class MultiTenantAuthenticationServiceShould
         Assert.Equal("existing", properties.Items[Constants.TenantToken]);
     }
 
+    [Theory]
+    [InlineData("initech")]
+    [InlineData("INITECH")]
+    public async Task SignInIfPropertiesTenantMatchesCurrentTenant(string identifier)
+    {
+        var (service, inner, context) = CreateService();
+        var principal = new ClaimsPrincipal(new ClaimsIdentity());
+        var properties = new AuthenticationProperties();
+        properties.Items[Constants.TenantToken] = identifier;
+
+        await service.SignInAsync(context, "scheme", principal, properties);
+
+        await inner.Received(1).SignInAsync(context, "scheme", principal, properties);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ThrowOnSignInIfPropertiesTenantIsNotCurrentTenant(bool resolved)
+    {
+        var (service, inner, context) = CreateService(resolved);
+        var principal = new ClaimsPrincipal(new ClaimsIdentity());
+        var properties = new AuthenticationProperties();
+        properties.Items[Constants.TenantToken] = "other";
+
+        await Assert.ThrowsAsync<MultiTenantException>(() =>
+            service.SignInAsync(context, "scheme", principal, properties));
+
+        await inner.DidNotReceive().SignInAsync(Arg.Any<HttpContext>(), Arg.Any<string?>(),
+            Arg.Any<ClaimsPrincipal>(), Arg.Any<AuthenticationProperties?>());
+    }
+
     [Fact]
     public async Task DelegateWithoutPropertiesIfTenantIsUnresolved()
     {
