@@ -54,6 +54,28 @@ app.Run();
 > per-tenant behavior, such as `UseAuthentication()`, `UseAuthorization()`, and any other components that
 > read per-tenant options or services.
 
+#### Authentication and Authorization
+
+MultiTenant is designed for `UseMultiTenant()` to run before authentication. The tenant is resolved first so that
+authentication can use the current tenant's options. If the app uses authentication, call `UseAuthentication()` and
+`UseAuthorization()` explicitly after `UseMultiTenant()`:
+
+```csharp
+app.UseMultiTenant();
+app.UseAuthentication();
+app.UseAuthorization();
+```
+
+> ⚠️ **Important**: Do not rely on `WebApplication` to add these for you. When authentication or authorization services
+> are registered but the matching middleware is not called, `WebApplication` adds it automatically near the start of the
+> pipeline, **before** `UseMultiTenant()`. Authentication then runs with no tenant resolved and does not use per-tenant
+> options.
+
+This order also applies to the [Claim Strategy](Strategies#claim-strategy), which reads the claim itself and does not
+need the authentication middleware to run first.
+
+#### Routing
+
 If `UseRouting()` is explicitly called in the pipeline it must come **before** `UseMultiTenant()` when
 using the [Route Strategy](Strategies#route-strategy).
 

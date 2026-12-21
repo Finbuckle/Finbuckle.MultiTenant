@@ -92,7 +92,9 @@ ways.
 
 This line configures the middleware which resolves the tenant using the registered strategies, stores, and other
 settings. Be sure to call it before other middleware which will use per-tenant functionality, such as
-`UseAuthentication()` or `UseAuthorization()` so those components see the resolved tenant.
+`UseAuthentication()` or `UseAuthorization()` so those components see the resolved tenant. If the app uses
+authentication, call these explicitly after `UseMultiTenant()`, otherwise `WebApplication` adds them before it. See
+[Authentication and Authorization](AspNetCore#authentication-and-authorization).
 
 ## Basic Usage
 

@@ -106,6 +106,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
        .AddCookie()
        .AddOpenIdConnect();
+builder.Services.AddAuthorization();
 
 // add MultiTenant services
 builder.Services.AddMultiTenant<AppTenantInfo>()
@@ -115,8 +116,12 @@ builder.Services.AddMultiTenant<AppTenantInfo>()
 
 var app = builder.Build();
 
-// add the MultiTenant middleware
+// add the MultiTenant middleware before authentication
 app.UseMultiTenant();
+
+// call these explicitly so that they run after the tenant is resolved
+app.UseAuthentication();
+app.UseAuthorization();
 
 // ...add other middleware
 
