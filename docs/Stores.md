@@ -251,8 +251,14 @@ This store is read-only. `AddAsync`, `GetAsync`, `UpdateAsync`, and `RemoveAsync
 
 Configure by calling `WithHttpRemoteStore` after `AddMultiTenant<TTenantInfo>`. A URI template string must be passed to the
 method. At runtime the tenant identifier replaces the substring `{__tenant__}` in the URI template. If the template
-provided does not contain `{__tenant__}`, the identifier is appended to the template. An overload
-of `WithHttpRemoteStore` allows for a lambda function to further configure the internal `HttpClient`:
+provided does not contain `{__tenant__}`, the identifier is appended to the template. An `ArgumentException` is thrown if
+the template is not a valid HTTP or HTTPS URI.
+
+The identifier is escaped, regardless of which strategy provided it, so characters such as `/`, `?`, and `#` are sent as
+part of the identifier. If the identifier cannot be used in the URI, such as `.` or `..`, no request is sent and the tenant
+is not found.
+
+An overload of `WithHttpRemoteStore` allows for a lambda function to further configure the internal `HttpClient`:
 
 ```csharp
 // append the identifier to the provided url

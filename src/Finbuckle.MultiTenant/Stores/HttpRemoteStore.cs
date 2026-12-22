@@ -36,12 +36,13 @@ public class HttpRemoteStore<TTenantInfo> : IMultiTenantStore<TTenantInfo>
                 endpointTemplate += $"/{DefaultEndpointTemplateIdentifierToken}";
         }
 
-        if (Uri.IsWellFormedUriString(endpointTemplate, UriKind.Absolute))
+        // The template itself may not be a valid uri, so check it with a sample identifier that is valid in any position.
+        if (!Uri.TryCreate(endpointTemplate.Replace(DefaultEndpointTemplateIdentifierToken, "1"), UriKind.Absolute,
+                out var sampleUri))
             throw new ArgumentException("Parameter 'endpointTemplate' is not a well formed uri.",
                 nameof(endpointTemplate));
 
-        if (!endpointTemplate.StartsWith("https", StringComparison.OrdinalIgnoreCase)
-            && !endpointTemplate.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+        if (sampleUri.Scheme != Uri.UriSchemeHttp && sampleUri.Scheme != Uri.UriSchemeHttps)
             throw new ArgumentException("Parameter 'endpointTemplate' is not a an http or https uri.",
                 nameof(endpointTemplate));
 

@@ -37,9 +37,19 @@ public class HttpRemoteStoreClient<TTenantInfo> where TTenantInfo : ITenantInfo
     /// <returns>The tenant information if found, otherwise null.</returns>
     public async Task<TTenantInfo?> GetByIdentifierAsync(string endpointTemplate, string identifier)
     {
+        // Dot segments are not changed by escaping and would alter the endpoint path.
+        if (identifier is "." or "..")
+            return default;
+
+        var endpoint = endpointTemplate.Replace(
+            HttpRemoteStore<TTenantInfo>.DefaultEndpointTemplateIdentifierToken,
+            Uri.EscapeDataString(identifier));
+
+        // The identifier may not be valid for its position in the template.
+        if (!Uri.TryCreate(endpoint, UriKind.RelativeOrAbsolute, out var uri))
+            return default;
+
         var client = clientFactory.CreateClient(typeof(HttpRemoteStoreClient<TTenantInfo>).FullName!);
-        var uri = endpointTemplate.Replace(HttpRemoteStore<TTenantInfo>.DefaultEndpointTemplateIdentifierToken,
-            identifier);
         var response = await client.GetAsync(uri).ConfigureAwait(false);
 
         if (!response.IsSuccessStatusCode)
