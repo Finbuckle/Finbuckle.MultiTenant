@@ -285,6 +285,76 @@ public class MultiTenantMiddlewareShould
         Assert.Equal("/tenant/notfound", context.Response.Headers.Location.ToString());
     }
 
+    private static async Task<(bool CalledNext, HttpContext Context)> InvokeWithUnresolvedTenantAndRedirect(
+        Uri redirectTo, string host, string pathBase, string path)
+    {
+        var services = new ServiceCollection();
+        services.AddMultiTenant<TenantInfo, string>().WithStaticStrategy("not_initech").WithInMemoryStore();
+        var sp = services.BuildServiceProvider();
+
+        var context = new DefaultHttpContext { RequestServices = sp };
+        context.Request.Host = new HostString(host);
+        context.Request.PathBase = pathBase;
+        context.Request.Path = path;
+
+        var calledNext = false;
+        var mw = CreateMiddleware(
+            _ =>
+            {
+                calledNext = true;
+                return Task.CompletedTask;
+            },
+            shortCircuitOptions: new ShortCircuitWhenOptions<string>
+            {
+                Predicate = mtc => !mtc.IsResolved,
+                RedirectTo = redirectTo
+            });
+
+        await InvokeMiddleware(mw, context, sp);
+        return (calledNext, context);
+    }
+
+    [Theory]
+    [InlineData("/notenant", "", "/notenant")]
+    [InlineData("/notenant", "", "/NoTenant")]
+    [InlineData("/notenant?reason=missing", "", "/notenant")]
+    [InlineData("/app/notenant", "/app", "/notenant")]
+    public async Task NotShortCircuitRequestForRelativeRedirectTarget(string redirectTo, string pathBase, string path)
+    {
+        var (calledNext, context) = await InvokeWithUnresolvedTenantAndRedirect(
+            new Uri(redirectTo, UriKind.Relative), "example.com", pathBase, path);
+
+        Assert.True(calledNext);
+        Assert.False(context.Response.Headers.ContainsKey("Location"));
+    }
+
+    [Fact]
+    public async Task NotShortCircuitRequestForAbsoluteRedirectTarget()
+    {
+        var (calledNext, context) = await InvokeWithUnresolvedTenantAndRedirect(
+            new Uri("https://example.com/notenant"), "example.com", "", "/notenant");
+
+        Assert.True(calledNext);
+        Assert.False(context.Response.Headers.ContainsKey("Location"));
+    }
+
+    [Theory]
+    [InlineData("/notenant", "example.com", "", "/")]
+    [InlineData("/notenant", "example.com", "", "/notenant/other")]
+    [InlineData("/notenant", "example.com", "/app", "/notenant")]
+    [InlineData("notenant", "example.com", "", "/notenant")]
+    [InlineData("https://other.example.com/notenant", "example.com", "", "/notenant")]
+    public async Task ShortCircuitAndRedirectRequestNotForRedirectTarget(string redirectTo, string host,
+        string pathBase, string path)
+    {
+        var (calledNext, context) = await InvokeWithUnresolvedTenantAndRedirect(
+            new Uri(redirectTo, UriKind.RelativeOrAbsolute), host, pathBase, path);
+
+        Assert.False(calledNext);
+        Assert.Equal(StatusCodes.Status302Found, context.Response.StatusCode);
+        Assert.Equal(redirectTo, context.Response.Headers.Location.ToString());
+    }
+
     [Fact]
     public async Task BypassResolutionWhenNoEndpointAndOptionEnabled()
     {
