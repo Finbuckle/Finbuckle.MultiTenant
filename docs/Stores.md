@@ -259,6 +259,8 @@ Uses an Entity Framework Core database context as the backing store.
 
 Case sensitivity is determined by the underlying EF Core database provider.
 
+The paged `GetAllAsync(take, skip)` returns tenants ordered by identifier, so consecutive pages don't overlap.
+
 EF Core does not map getter-only properties by convention. `Id` and `Identifier` are mapped by `EFCoreStoreDbContext`,
 but any additional properties of a constructor-only tenant info type must be mapped explicitly, for example with
 `modelBuilder.Entity<AppTenantInfo>().Property(t => t.Name)` in `OnModelCreating`.
