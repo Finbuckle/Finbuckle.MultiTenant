@@ -342,7 +342,6 @@ same. Also check the following:
 
 - Status codes other than 404 throw instead of returning no tenant. This matters only if your code calls the store
   directly, because `TenantManager<TTenantInfo, TId>` handles the exception.
-- An identifier that contains `/` is sent as one escaped path segment.
 - `JsonSerializerOptions` must be passed to `WithHttpStore`. They are not read from dependency injection, and
   `HttpRemoteStoreClient` is not used.
 - `GetAllAsync` requires the identifier to be the last path segment of the template.
