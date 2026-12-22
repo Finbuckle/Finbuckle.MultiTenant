@@ -47,11 +47,26 @@ public class HttpRemoteStoreShould : MultiTenantStoreTestBase
     [InlineData("")]
     [InlineData("invalidUri")]
     [InlineData("file://nothttp")]
+    [InlineData("http//example.com")]
+    [InlineData("httpx://example.com")]
+    [InlineData("https://exa mple.com/{__tenant__}")]
     public void ThrowIfEndpointTemplateIsNotWellFormed(string uri)
     {
         var clientFactory = Substitute.For<IHttpClientFactory>();
         var client = new HttpRemoteStoreClient<TenantInfo,string>(clientFactory);
         Assert.Throws<ArgumentException>(() => new HttpRemoteStore<TenantInfo,string>(client, uri));
+    }
+
+    [Theory]
+    [InlineData("http://example.com")]
+    [InlineData("HTTPS://example.com/{__tenant__}/info")]
+    [InlineData("https://{__tenant__}.example.com/api")]
+    [InlineData("https://example.com/api?tenant={__tenant__}")]
+    public void AcceptWellFormedEndpointTemplate(string uri)
+    {
+        var client = new HttpRemoteStoreClient<TenantInfo, string>(Substitute.For<IHttpClientFactory>());
+
+        Assert.Null(Record.Exception(() => new HttpRemoteStore<TenantInfo, string>(client, uri)));
     }
 
     [Fact]
