@@ -47,6 +47,7 @@ See [MultiTenant Stores](Stores) for more information on each type.
 - `WithInMemoryStore`
 - `WithConfigurationStore`
 - `WithEFCoreStore<TEFCoreStoreDbContext, TTenantInfo>`
+- `WithHttpStore`
 - `WithHttpRemoteStore`
 - `WithEchoStore`
 - `WithStoreCache<TStoreCache>`

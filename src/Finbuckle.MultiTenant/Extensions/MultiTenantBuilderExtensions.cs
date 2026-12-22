@@ -1,6 +1,7 @@
 // Copyright Finbuckle LLC, Andrew White, and Contributors.
 // Refer to the solution LICENSE file for more information.
 
+using System.Text.Json;
 using Finbuckle.MultiTenant.Abstractions;
 using Finbuckle.MultiTenant.StoreCaches;
 using Finbuckle.MultiTenant.Stores;
@@ -119,6 +120,31 @@ public static class MultiTenantBuilderExtensions
         builder.Services.TryAddSingleton<HttpRemoteStoreClient<TTenantInfo, TId>>();
 
         return builder.WithStore<HttpRemoteStore<TTenantInfo, TId>>(ServiceLifetime.Singleton, endpointTemplate);
+    }
+
+    /// <summary>
+    /// Adds a <see cref="HttpStore{TTenantInfo, TId}"/> to the application.
+    /// </summary>
+    /// <typeparam name="TTenantInfo">The <see cref="ITenantInfo{TId}"/> implementation type.</typeparam>
+    /// <typeparam name="TId">The ID implementation type.</typeparam>
+    /// <param name="builder">The <see cref="MultiTenantBuilder{TTenantInfo, TId}"/> instance.</param>
+    /// <param name="endpointTemplate">The endpoint URI template.</param>
+    /// <param name="clientConfig">An action to configure the underlying <see cref="HttpClient"/>.</param>
+    /// <param name="serializerOptions">The JSON serializer options, or null to use the
+    /// <see cref="JsonSerializerDefaults.Web"/> defaults.</param>
+    /// <returns>The <see cref="MultiTenantBuilder{TTenantInfo, TId}"/> so that additional calls can be chained.</returns>
+    public static MultiTenantBuilder<TTenantInfo, TId> WithHttpStore<TTenantInfo, TId>(
+        this MultiTenantBuilder<TTenantInfo, TId> builder,
+        string endpointTemplate,
+        Action<IHttpClientBuilder>? clientConfig = null,
+        JsonSerializerOptions? serializerOptions = null)
+        where TTenantInfo : ITenantInfo<TId> where TId : IEquatable<TId>
+    {
+        var httpClientBuilder = builder.Services.AddHttpClient(HttpStore<TTenantInfo, TId>.HttpClientName);
+        clientConfig?.Invoke(httpClientBuilder);
+
+        return builder.WithStore(ServiceLifetime.Singleton, sp => new HttpStore<TTenantInfo, TId>(
+            sp.GetRequiredService<IHttpClientFactory>(), endpointTemplate, serializerOptions));
     }
 
     /// <summary>
