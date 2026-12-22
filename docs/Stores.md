@@ -33,7 +33,7 @@ MultiTenant includes several built-in stores and store caches. Custom primary st
 > serialized from JSON for the configuration store if using JSON file configuration sources. The examples in this
 > documentation use the `TenantInfo` basic implementation.
 
-The `HttpRemoteStore` and `DistributedCacheStoreCache` create tenant instances with `System.Text.Json`. A
+The `HttpStore`, `HttpRemoteStore`, and `DistributedCacheStoreCache` create tenant instances with `System.Text.Json`. A
 constructor-only tenant info type works with them when it has exactly one public constructor whose parameter names
 match its property names (for example a primary constructor, as in the
 [tenant info contract](CoreConcepts#tenant-info-contract) example). If the type has more than one public constructor,
@@ -281,9 +281,77 @@ builder.Services.AddMultiTenant<TenantInfo, string>()
     .WithEFCoreStore<MultiTenantStoreDbContext,TenantInfo>()...
 ```
 
+## Http Store
+
+> NuGet package: Finbuckle.MultiTenant
+
+Sends the tenant identifier, provided by the multi-tenant strategy, to an http or https endpoint and creates the tenant
+from the JSON response. Whether the identifier is case-sensitive depends on the remote server.
+
+Configure by calling `WithHttpStore` after `AddMultiTenant<TTenantInfo, TId>` with an endpoint template. The tenant
+identifier replaces `{__tenant__}` in the template, or is appended as the last path segment if the template does not
+contain it. An `ArgumentException` is thrown when the store is created if the template is not a valid http or https uri.
+
+```csharp
+// append the identifier to the provided url
+builder.Services.AddMultiTenant<TenantInfo, string>()
+    .WithHttpStore("https://remoteserver.com/")...
+
+// or template the identifier into a custom location
+builder.Services.AddMultiTenant<TenantInfo, string>()
+    .WithHttpStore("https://remoteserver.com/{__tenant__}/getinfo")...
+
+// or configure the underlying `HttpClient`
+builder.Services.AddMultiTenant<TenantInfo, string>()
+    .WithHttpStore("https://remoteserver.com/", httpClientBuilder =>
+    {
+        httpClientBuilder.AddHttpMessageHandler<MyCustomHeaderHandler>();
+        httpClientBuilder.ConfigureHttpClient(client => client.Timeout = TimeSpan.FromSeconds(10));
+    })...
+
+// or use custom JSON serializer options
+builder.Services.AddMultiTenant<TenantInfo, string>()
+    .WithHttpStore("https://remoteserver.com/", serializerOptions: myJsonSerializerOptions)...
+```
+
+The identifier is escaped, so characters such as `/`, `?`, and `#` are sent as part of the identifier. If the identifier
+cannot be used in the uri, such as `.` or `..`, no request is sent and the tenant is not found.
+
+The endpoint should respond with:
+
+- A successful status code and a JSON body with `Id` and `Identifier` properties if the tenant is found. Other properties
+  of the type passed to `AddMultiTenant<TTenantInfo, TId>` are also mapped. The
+  [System.Text.Json web defaults](https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/configure-options#web-defaults-for-jsonserializeroptions)
+  are used unless other options are provided.
+- A 404 status code if the tenant is not found.
+
+Any other status code throws an `HttpRequestException`. `TenantManager<TTenantInfo, TId>` logs the exception as an error
+and treats the tenant as not found.
+
+`GetAllAsync` requests the endpoint without the identifier, for example `https://remoteserver.com/`, and expects a JSON
+array. It throws a `NotImplementedException` if the endpoint returns a 404 status code or if the identifier is not the
+last path segment of the template. The `GetAllAsync` overload with paging and `GetAsync` are not implemented.
+
+This store is read-only and calls to `AddAsync`, `UpdateAsync`, `RemoveAsync`, and `RemoveByIdentifierAsync` will throw
+a `NotImplementedException`.
+
+### Migrating from Http Remote Store
+
+Replace `WithHttpRemoteStore` with `WithHttpStore`. The endpoint template and the `HttpClient` configuration action are the
+same. Also check the following:
+
+- Status codes other than 404 throw instead of returning no tenant. This matters only if your code calls the store
+  directly, because `TenantManager<TTenantInfo, TId>` handles the exception.
+- An identifier that contains `/` is sent as one escaped path segment.
+- `JsonSerializerOptions` must be passed to `WithHttpStore`. They are not read from dependency injection, and
+  `HttpRemoteStoreClient` is not used.
+- `GetAllAsync` requires the identifier to be the last path segment of the template.
+
 ## Http Remote Store
 
 > NuGet package: Finbuckle.MultiTenant
+
+> For new apps use the [Http Store](#http-store), which has a simpler design and reports remote server errors.
 
 Sends the tenant identifier, provided by the multi-tenant strategy, to an http(s) endpoint to get a `TenantInfo` object
 in return.
@@ -428,8 +496,8 @@ tenant whose `Id` and `Identifier` match the supplied values and remain stable.
 
 - Store caches are queried in registration order for each strategy before the primary store. The first source to return
   a match wins.
-- `ConfigurationStore`, `HttpRemoteStore`, and `EchoStore` are read-only. `AddAsync`, `UpdateAsync`, `RemoveAsync`,
-  and `RemoveByIdentifierAsync` throw `NotImplementedException`.
+- `ConfigurationStore`, `HttpStore`, `HttpRemoteStore`, and `EchoStore` are read-only. `AddAsync`, `UpdateAsync`,
+  `RemoveAsync`, and `RemoveByIdentifierAsync` throw `NotImplementedException`.
 - Store caches store each tenant twice (by `Id` and by `Identifier`). `TenantManager<TTenantInfo, TId>` keeps both entries
   in sync automatically when resolving tenants or invalidating caches after writes.
 - `RemoveAsync` removes by tenant id. `RemoveByIdentifierAsync` removes by tenant identifier.

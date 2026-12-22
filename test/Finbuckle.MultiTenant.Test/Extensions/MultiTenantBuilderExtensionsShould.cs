@@ -89,6 +89,18 @@ public class MultiTenantBuilderExtensionsShould
     }
 
     [Fact]
+    public void AddHttpStore()
+    {
+        var services = new ServiceCollection();
+        var builder = new MultiTenantBuilder<TenantInfo, string>(services);
+        builder.WithHttpStore("https://example.com");
+        var sp = services.BuildServiceProvider();
+
+        var store = sp.GetRequiredService<IMultiTenantStore<TenantInfo, string>>();
+        Assert.IsType<HttpStore<TenantInfo, string>>(store);
+    }
+
+    [Fact]
     public async Task AddConfigurationStoreWithDefaults()
     {
         var configBuilder = new ConfigurationBuilder();

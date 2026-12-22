@@ -54,6 +54,7 @@ All stores work in Generic Host apps:
 - [Configuration Store](Stores#configuration-store)
 - [In-Memory Store](Stores#in-memory-store)
 - [EFCore Store](Stores#efcore-store)
+- [Http Store](Stores#http-store)
 - [Http Remote Store](Stores#http-remote-store)
 - [Distributed Cache Store](Stores#distributed-cache-store)
 - [Echo Store](Stores#echo-store)
