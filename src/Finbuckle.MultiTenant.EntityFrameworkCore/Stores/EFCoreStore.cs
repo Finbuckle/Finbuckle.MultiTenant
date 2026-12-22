@@ -45,7 +45,9 @@ public class EFCoreStore<TEFCoreStoreDbContext, TTenantInfo> : IMultiTenantStore
     /// <inheritdoc />
     public virtual async Task<IEnumerable<TTenantInfo>> GetAllAsync(int take, int skip)
     {
-        return await dbContext.TenantInfo.Skip(skip).Take(take).AsNoTracking().ToListAsync().ConfigureAwait(false);
+        // Order by the unique identifier so pages are stable and don't overlap.
+        return await dbContext.TenantInfo.OrderBy(ti => ti.Identifier).Skip(skip).Take(take).AsNoTracking()
+            .ToListAsync().ConfigureAwait(false);
     }
 
     /// <inheritdoc />
